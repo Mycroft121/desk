@@ -44,10 +44,21 @@ Windows 10 / 11 64 位
 如果窗口里是空白页
 ------------------
 程序会自动检测，改用系统浏览器打开工作台，并弹出提示。
-这种情况通常是 WebView2 被安全软件拦截，或者系统限制了浏览器多进程。
-装一遍上面的 WebView2 Runtime 即可解决。
 
-详细日志在 %LOCALAPPDATA%\DevDesk\devdesk.log，可按里面最后几行定位。
+这类情况通常是 WebView2 的浏览器进程起不来，常见原因：
+安全软件注入、受限账户、容器/虚拟机环境。
+
+程序默认已带 `--no-sandbox --disable-gpu --disable-software-rasterizer`
+三个参数，能解决大部分环境问题。
+
+如果仍然不行，可以用环境变量自己调：
+  set DEVDESK_WEBVIEW_ARGS=--no-sandbox
+  set DEVDESK_WEBVIEW_ARGS=            （设为空 = 不加任何参数）
+
+详细日志在 %LOCALAPPDATA%\DevDesk\devdesk.log，可按最后几行定位。
+正常情况下日志应出现：
+  [navdone] success=true status=COREWEBVIEW2_WEB_ERROR_STATUS(0)
+  [dom] {... "remain":"78.1","used":"21.9%" ...}
 
 
 后续计划

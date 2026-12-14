@@ -450,10 +450,27 @@ fn init_webview(hwnd: HWND) {
     ));
 
     unsafe {
+        // 传 Chromium 启动参数：某些受限环境（安全软件注入、受限账户、
+        // 容器/沙箱）会让 WebView2 的沙箱初始化失败，浏览器进程直接崩。
+        // --no-sandbox 关掉渲染进程沙箱，--disable-gpu 避免无显卡环境的问题。
+        // 从环境变量覆盖，方便排查时切换：
+        //   DEVDESK_WEBVIEW_ARGS="--no-sandbox" 或 "" 关闭
+        let extra = std::env::var("DEVDESK_WEBVIEW_ARGS").unwrap_or_else(|_| {
+            "--no-sandbox --disable-gpu --disable-software-rasterizer".to_string()
+        });
+        log(&format!("[env-create] 浏览器参数={:?}", extra));
+
+        let opts = webview2_com::CoreWebView2EnvironmentOptions::default();
+        if !extra.is_empty() {
+            opts.set_additional_browser_arguments(extra.clone());
+        }
+        // 转成 ICoreWebView2EnvironmentOptions 接口指针传给 API
+        let opts_iface: ICoreWebView2EnvironmentOptions = opts.into();
+
         let r = CreateCoreWebView2EnvironmentWithOptions(
             PCWSTR::null(),
             PCWSTR(user_data.as_ptr()),
-            None,
+            &opts_iface,
             &env_handler,
         );
         log(&format!("[env-create] {:?}", r.is_ok()));
