@@ -33,3 +33,4 @@ desktop.ini
 # ---- 临时文件 ----
 *.tmp
 *.bak
+tmp_probe/

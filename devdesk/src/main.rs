@@ -14,6 +14,10 @@
 
 #![windows_subsystem = "windows"]
 
+mod auth;
+mod bridge;
+mod http;
+
 use std::cell::RefCell;
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -107,7 +111,7 @@ fn wide(s: &str) -> Vec<u16> {
 
 // ───────────────────────────── 诊断日志 ─────────────────────────────
 
-fn log(msg: &str) {
+pub fn log(msg: &str) {
     use std::io::Write;
     let base = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".to_string());
     let dir = format!("{}\\{}", base, DATA_DIR);
@@ -120,6 +124,23 @@ fn log(msg: &str) {
     {
         let _ = writeln!(f, "{}", msg);
     }
+}
+
+/// 用系统默认浏览器打开一个 URL（用于 OAuth 授权页）
+pub fn open_url(url: &str) {
+    let op = wide("open");
+    let f = wide(url);
+    let r = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            PCWSTR(op.as_ptr()),
+            PCWSTR(f.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    log(&format!("[open] ShellExecute={} url={}", r, url));
 }
 
 // ───────────────────────────── 资源落地 ─────────────────────────────
@@ -315,7 +336,7 @@ fn do_probe(hwnd: HWND) {
 #[link(name = "shell32")]
 extern "system" {
     fn ShellExecuteW(
-        hwnd: HWND,
+        hwnd: *mut core::ffi::c_void,
         op: PCWSTR,
         file: PCWSTR,
         params: PCWSTR,
@@ -351,7 +372,7 @@ fn fallback_browser(hwnd: HWND) {
     let f = wide(&file_url);
     let r = unsafe {
         ShellExecuteW(
-            hwnd,
+            hwnd.0,
             PCWSTR(op.as_ptr()),
             PCWSTR(f.as_ptr()),
             PCWSTR::null(),
@@ -427,7 +448,9 @@ fn init_webview(hwnd: HWND) {
                                     }
                                 }
                             }
-                            CORE.with(|c| *c.borrow_mut() = Some(core));
+                            CORE.with(|c| *c.borrow_mut() = Some(core.clone()));
+                            bridge::set_core(core.clone());
+                            register_message_bridge(core);
                             log("[ctrl] core 就绪");
 
                             // 关键：不在回调里导航，扔回消息循环
@@ -477,11 +500,73 @@ fn init_webview(hwnd: HWND) {
     }
 }
 
+// ───────────────────────────── 页面 ↔ 程序 消息桥 ─────────────────────────────
+
+/// 注册 WebMessageReceived。页面发来的每条消息都丢到工作线程处理，
+/// 因为刷新额度和登录都要走网络（登录还要等浏览器回调，最多几分钟），
+/// 在 UI 线程同步做会直接卡死窗口。
+fn register_message_bridge(core: ICoreWebView2) {
+    let handler = webview2_com::WebMessageReceivedEventHandler::create(Box::new(
+        move |_sender, args: Option<ICoreWebView2WebMessageReceivedEventArgs>| {
+            let args = match args {
+                Some(a) => a,
+                None => return Ok(()),
+            };
+            let raw = unsafe {
+                let mut p = PWSTR::null();
+                if args.WebMessageAsJson(&mut p).is_err() {
+                    return Ok(());
+                }
+                p.to_string().unwrap_or_default()
+            };
+            if raw.is_empty() {
+                return Ok(());
+            }
+
+            // 只做解析，实际处理放后台
+            let v: serde_json::Value = match serde_json::from_str(&raw) {
+                Ok(v) => v,
+                Err(_) => return Ok(()),
+            };
+            // WebMessageAsJson 会把字符串再包一层 JSON 字符串
+            let inner = if let Some(s) = v.as_str() {
+                serde_json::from_str::<serde_json::Value>(s).unwrap_or(serde_json::Value::Null)
+            } else {
+                v
+            };
+            let id = inner["id"].as_str().unwrap_or("").to_string();
+            let cmd = inner["cmd"].as_str().unwrap_or("").to_string();
+            if id.is_empty() {
+                return Ok(());
+            }
+            log(&format!("[msg] cmd={} id={}", cmd, id));
+
+            std::thread::spawn(move || {
+                let msg = serde_json::json!({ "id": id, "cmd": cmd }).to_string();
+                match bridge::handle(&msg) {
+                    Some((id, ok, payload)) => bridge::reply(&id, ok, &payload),
+                    None => bridge::reply(&id, false, "{\"error\":\"消息格式错误\"}"),
+                }
+            });
+
+            Ok(())
+        },
+    ));
+
+    let mut token = windows::Win32::System::WinRT::EventRegistrationToken::default();
+    unsafe {
+        let r = core.add_WebMessageReceived(&handler, &mut token);
+        log(&format!("[msg] 注册消息桥 ok={}", r.is_ok()));
+    }
+    std::mem::forget(handler);
+}
+
 // ───────────────────────────── 窗口过程 ─────────────────────────────
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
         WM_CREATE => {
+            bridge::set_host(hwnd);
             init_webview(hwnd);
             LRESULT(0)
         }
@@ -491,6 +576,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         }
         WM_APP_PROBE => {
             do_probe(hwnd);
+            LRESULT(0)
+        }
+        // 工作线程处理完请求，回到 UI 线程执行 ExecuteScript
+        bridge::WM_APP_REPLY => {
+            bridge::flush_outbox();
             LRESULT(0)
         }
         WM_TIMER => {

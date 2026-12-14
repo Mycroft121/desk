@@ -1,72 +1,102 @@
-研发效能台 v0.2.0
+研发效能台 v0.3.0
 ================
 
-双击「研发效能台.exe」即可运行，无需安装环境。
+一个 Windows 桌面小工具，用来实时查看阿里云百炼（Model Studio）
+Token Plan 的额度使用情况。
 
-目录说明
+不需要装 Python、Node、浏览器插件，也不需要 AccessKey。
+
+
+包里有什么
+----------
+研发效能台.exe      主程序
+WebView2Loader.dll  界面运行时加载器（必需，和 exe 放一起）
+说明.txt            本文件
+
+两个文件必须放在同一个目录里，双击 exe 即可运行。
+首次启动会在 %LOCALAPPDATA%\DevDesk\ 下建立数据目录。
+
+
+怎么用
+------
+1. 双击「研发效能台.exe」
+2. 点「使用阿里云账号登录」
+3. 浏览器会自动打开阿里云授权页，登录并同意授权
+4. 授权完成后浏览器显示「登录成功，可以关闭此页面」
+5. 回到程序窗口，额度和剩余百分比就显示出来了
+
+之后每次打开都会自动读取，点右上角「刷新」可以手动拉取最新数据。
+左下角「退出登录」会清除本机的登录凭据，并同时向阿里云撤销授权
+（下次要用需要重新登录）。
+
+
+=== 关于「退出登录」的作用范围（重要）===
+
+本程序的登录凭据与阿里云官方命令行工具 bl 是**同一套**：
+  客户端 ID   4001958595402383681
+  配置目录    %LOCALAPPDATA%\DevDesk\auth.json
+
+也就是说：
+  · 在本程序里登录后，终端里的 bl 也能直接用
+  · 在终端里跑过 bl auth login --oauth，本程序也会自动识别为已登录
+
+但两者的凭据文件是**各自独立**的：
+  · 本程序的「退出登录」只清 DevDesk\auth.json，不动 bl 的配置
+  · bl auth logout 也只清它自己的，不影响本程序
+
+如果需要彻底解绑，两个都退一次即可。
+
+
+数据从哪来
+----------
+阿里云百炼控制台的 Token Plan 用量接口。
+程序内部会做这几步，全部在本机完成，不经任何第三方服务器：
+
+  1. OAuth 2.0 + PKCE 授权，拿到 access_token
+  2. 用 access_token 换一份临时 STS 凭据（有效期约 1 小时）
+  3. 用 STS 做 ACS3-HMAC-SHA256 签名，换一个控制台令牌
+  4. 用控制台令牌查额度
+
+凭据只保存在本机 %LOCALAPPDATA%\DevDesk\auth.json，
+界面（网页部分）拿不到任何 token，所有网络请求都在 exe 里发起。
+
+
+界面说明
 --------
-  研发效能台.exe        主程序（约 280KB）
-  WebView2Loader.dll    WebView2 动态加载器（微软官方分发，约 162KB）
-  说明.txt              本文件
-
-  ※ 两个文件必须放在同一目录，缺一不可。
-
-
-这版做了什么
-------------
-内置「Token 余额」工作台，两栏布局：
-
-  左侧  功能分类（Token 余额 / Jenkins 构建 / AI 分析）
-  右侧  具体内容，默认显示 Token Plan 额度环形进度
-
-界面内容：
-  · 剩余额度百分比，环形进度条
-  · 重置日期与剩余天数
-  · 绿/蓝/红三档配色（≤20% 红，≤40% 橙，其余蓝）
-  · 数据存在本地，重启不丢
-
-首次运行会在 %LOCALAPPDATA%\DevDesk\ 下生成：
-  www\index.html    界面文件（程序自动释放）
-  data\             WebView2 用户数据（登录态、本地存储）
-  devdesk.log       运行日志（排查问题用）
+左侧栏    分类导航 + 当前登录账号 + 导出 / 退出登录
+主区域    环形进度（剩余百分比）+ 已用百分比 + 额度明细 + 重置时间
+颜色规则  剩余 ≤20% 红色告警，≤40% 橙色提醒，其余蓝色正常
+导出备份  把当前数字存成一个 JSON 文件，不含任何凭据
 
 
-系统要求
---------
-Windows 10 / 11 64 位
-需要 Microsoft Edge WebView2 Runtime（Win10 21H2 以后、Win11 通常已自带）
+出问题了怎么办
+--------------
+程序在 %LOCALAPPDATA%\DevDesk\devdesk.log 里记录了每一步，先看这个。
 
-检查方法：打开
-  https://developer.microsoft.com/microsoft-edge/webview2/
-下载「常青版独立安装程序」安装一次即可。
+1) 窗口一片空白
+   程序会自动检测，改用系统浏览器打开界面，并弹出提示。
+   常见原因是 WebView2 运行时被安全软件拦了。装一下
+   「Microsoft Edge WebView2 Runtime」通常就好。
 
+2) 浏览器授权完，程序还在转圈
+   检查本机防火墙有没有拦 127.0.0.1 的本地端口回连。
+   程序只监听本机回环地址，不会对外暴露端口。
 
-如果窗口里是空白页
-------------------
-程序会自动检测，改用系统浏览器打开工作台，并弹出提示。
+3) 刷新提示「token has expired」
+   登录态过期了，点「退出登录」再重新登录一次。
 
-这类情况通常是 WebView2 的浏览器进程起不来，常见原因：
-安全软件注入、受限账户、容器/虚拟机环境。
+4) 提示「响应里没有额度数据（可能未开通 Token Plan）」
+   说明账号能登录，但这个账号下没有 Token Plan 套餐。
+   去百炼控制台确认一下套餐状态。
 
-程序默认已带 `--no-sandbox --disable-gpu --disable-software-rasterizer`
-三个参数，能解决大部分环境问题。
-
-如果仍然不行，可以用环境变量自己调：
-  set DEVDESK_WEBVIEW_ARGS=--no-sandbox
-  set DEVDESK_WEBVIEW_ARGS=            （设为空 = 不加任何参数）
-
-详细日志在 %LOCALAPPDATA%\DevDesk\devdesk.log，可按最后几行定位。
-正常情况下日志应出现：
-  [navdone] success=true status=COREWEBVIEW2_WEB_ERROR_STATUS(0)
-  [dom] {... "remain":"78.1","used":"21.9%" ...}
+5) 想调整 Chromium 启动参数
+   程序默认带 --no-sandbox --disable-gpu --disable-software-rasterizer，
+   能解决大部分受限环境的启动失败。要改就用环境变量：
+     set DEVDESK_WEBVIEW_ARGS=--no-sandbox
+     set DEVDESK_WEBVIEW_ARGS=            （设为空 = 不加任何参数）
 
 
-后续计划
---------
-  · Jenkins 构建状态监控与一键触发
-  · 构建失败日志的 AI 分析
-  · AI 对话助手
-
-Token 数据目前为手动填写——千问 Token Plan 的接口只返回月度使用百分比
-和重置时间，且要求 ACS3-HMAC-SHA256 签名，不支持简单的访问令牌，
-所以没有做成自动拉取。
+卸载
+----
+删除 exe 和 dll 即可。如果想连数据一起清掉，
+再删掉 %LOCALAPPDATA%\DevDesk\ 整个目录。

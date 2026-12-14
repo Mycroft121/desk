@@ -108,6 +108,39 @@ input{font-family:inherit;font-size:16px}
 .edit input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
 .tip{font-size:11.5px;color:var(--ink3);margin-top:10px;line-height:1.7}
 
+/* 登录卡片 */
+.gate{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:44px 28px;text-align:center;
+}
+.gate .gico{
+  width:54px;height:54px;border-radius:16px;background:var(--blueSoft);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 18px;
+}
+.gate .gico svg{width:26px;height:26px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gate h2{margin:0 0 7px;font-size:17.5px;font-weight:600}
+.gate p{margin:0 0 22px;font-size:13px;color:var(--ink2);line-height:1.75}
+.gate .btn{height:42px;padding:0 26px;font-size:13.5px}
+.gate .foot{margin-top:16px;font-size:11.5px;color:var(--ink3);line-height:1.7}
+.gate .foot code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:11px}
+
+/* 账号区 */
+.user{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;
+  background:var(--line2);margin-top:12px;
+}
+.user .ava{
+  width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--blue);
+  color:#fff;font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;
+}
+.user .meta{min-width:0;flex:1}
+.user .meta .n{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user .meta .s{font-size:10.5px;color:var(--ink3);margin-top:-2px}
+
+.loading{opacity:.5;pointer-events:none;transition:opacity .2s}
+.spin{animation:sp .8s linear infinite;transform-origin:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+
 /* 底部 Tab（移动端） */
 .tabbar{display:none}
 
@@ -170,9 +203,20 @@ input{font-family:inherit;font-size:16px}
     </button>
 
     <div class="sfoot">
+      <div class="user" id="userBox" style="display:none">
+        <div class="ava" id="userAva">—</div>
+        <div class="meta">
+          <div class="n" id="userName">已登录</div>
+          <div class="s" id="userSub">阿里云</div>
+        </div>
+      </div>
       <button class="nitem" id="btnExport">
         <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
         导出备份
+      </button>
+      <button class="nitem" id="btnLogout" style="display:none">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        退出登录
       </button>
     </div>
   </aside>
@@ -186,8 +230,8 @@ input{font-family:inherit;font-size:16px}
       <div class="hact">
         <span class="stamp" id="stamp">—</span>
         <button class="btn" id="btnRefresh">
-          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
-          更新数据
+          <svg id="refreshIcon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+          <span id="refreshText">刷新</span>
         </button>
       </div>
     </div>
@@ -198,7 +242,27 @@ input{font-family:inherit;font-size:16px}
       <span class="sp" id="bannerSp"></span>
     </div>
 
-    <div class="card">
+    <!-- 未登录：只要看到这个卡片 -->
+    <div class="gate" id="gate" style="display:none">
+      <div class="gico">
+        <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+      </div>
+      <h2>登录你的阿里云账号</h2>
+      <p>
+        登录后自动读取百炼 Token Plan 的额度使用情况。<br>
+        凭据只保存在本机，不会上传到任何地方。
+      </p>
+      <button class="btn btn-pri" id="btnLogin">
+        <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/></svg>
+        使用阿里云账号登录
+      </button>
+      <div class="foot">
+        将打开浏览器完成授权，授权完成后自动回到本窗口。<br>
+        命令行用户也可以运行 <code>bl auth login --oauth</code> 复用同一份凭据。
+      </div>
+    </div>
+
+    <div class="card" id="mainCard">
       <div class="gauge">
         <div class="ring">
           <svg width="196" height="196" viewBox="0 0 196 196">
@@ -232,6 +296,14 @@ input{font-family:inherit;font-size:16px}
 
           <div class="row">
             <span class="k">
+              <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              额度明细
+            </span>
+            <span class="v" id="creditDetail">—</span>
+          </div>
+
+          <div class="row">
+            <span class="k">
               <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
               重置时间
             </span>
@@ -246,16 +318,6 @@ input{font-family:inherit;font-size:16px}
             <span class="v" id="daysLeft">—</span>
           </div>
         </div>
-      </div>
-
-      <div class="edit">
-        <input id="inputPct" type="number" min="0" max="100" step="0.1"
-               placeholder="输入本月已用百分比，如 21.9">
-        <button class="btn btn-pri" id="btnSave">保存</button>
-      </div>
-      <div class="tip">
-        数据来源：本机终端执行 <code>bl usage token-plan --output json</code> 后，把 <code>per1MonthPercentage</code> 乘以 100 填入。
-        阿里云额度接口仅接受 AccessKey 签名，不能在网页里直接调用，所以采用手动更新，避免密钥泄露。
       </div>
     </div>
   </main>
@@ -280,42 +342,112 @@ input{font-family:inherit;font-size:16px}
 (function(){
   'use strict';
 
-  var KEY = 'wb_devdesk_token_v1';
   var CIRC = 2 * Math.PI * 82;
+  var KEY = 'wb_devdesk_cache_v2';   // 只缓存展示用的数字，不含任何凭据
 
-  var state = { used: null, reset: null, updatedAt: null };
+  /* 页面状态 */
+  var state = {
+    loggedIn: false,
+    used: null,          // 0..1
+    usedCredits: null,
+    totalCredits: null,
+    reset: null,         // ms
+    account: '',
+    updatedAt: null
+  };
 
-  /* ---------- 数据层 ---------- */
-  function load(){
+  var hasBridge = false;
+  var seq = 0;
+  var waiting = {};      // id -> {ok, fail, done}
+
+  /* ---------- 与 Rust 通信 ---------- */
+
+  window.__devdesk = {
+    resolve: function(id, ok, payload){
+      var w = waiting[id];
+      if(!w) return;
+      delete waiting[id];
+      if(ok) w.ok(payload || {});
+      else w.fail((payload && payload.error) || '未知错误');
+    },
+    emit: function(evt, payload){
+      if(evt === 'auth-changed'){ boot(); }
+    }
+  };
+
+  /**
+   * 调 Rust 侧命令。拿不到桥（在普通浏览器里打开时）就降级：
+   * 只显示 localStorage 里上次缓存的数字，并提示需要桌面客户端。
+   */
+  function call(cmd, timeoutMs){
+    return new Promise(function(resolve, reject){
+      var wv = window.chrome && window.chrome.webview;
+      if(!wv || !wv.postMessage){
+        reject(new Error('NO_BRIDGE'));
+        return;
+      }
+      hasBridge = true;
+      var id = 'r' + (++seq);
+      var timer = setTimeout(function(){
+        delete waiting[id];
+        reject(new Error('请求超时'));
+      }, timeoutMs || 60000);
+
+      waiting[id] = {
+        ok: function(p){ clearTimeout(timer); resolve(p); },
+        fail: function(e){ clearTimeout(timer); reject(new Error(e)); }
+      };
+      wv.postMessage(JSON.stringify({ id: id, cmd: cmd }));
+    });
+  }
+
+  /* ---------- 缓存（纯展示用）---------- */
+  function cacheSave(){
+    try{
+      localStorage.setItem(KEY, JSON.stringify({
+        used: state.used, usedCredits: state.usedCredits,
+        totalCredits: state.totalCredits, reset: state.reset,
+        account: state.account, updatedAt: state.updatedAt
+      }));
+    }catch(e){}
+  }
+  function cacheLoad(){
     try{
       var raw = localStorage.getItem(KEY);
-      if(!raw) return seed();
+      if(!raw) return false;
       var d = JSON.parse(raw);
-      if(typeof d.used !== 'number' || !d.reset) return seed();
-      state = d;
-    }catch(e){
-      seed();
+      if(typeof d.used !== 'number' || !d.reset) return false;
+      state.used = d.used;
+      state.usedCredits = d.usedCredits;
+      state.totalCredits = d.totalCredits;
+      state.reset = d.reset;
+      state.account = d.account || '';
+      state.updatedAt = d.updatedAt || null;
+      return true;
+    }catch(e){ return false; }
+  }
+
+  function applyPayload(p){
+    if(!p) return;
+    if(typeof p.loggedIn === 'boolean') state.loggedIn = p.loggedIn;
+    if(typeof p.usedPct === 'number'){
+      state.used = p.usedPct;
+      state.usedCredits = p.usedCredits;
+      state.totalCredits = p.totalCredits;
+      state.reset = p.resetAt;
+      state.account = p.account || state.account;
+      state.updatedAt = p.updatedAt || Date.now();
+      cacheSave();
     }
   }
 
-  function seed(){
-    state = { used: 0.21893093986666665, reset: 1798819200000, updatedAt: Date.now() };
-    save();
-  }
-
-  function save(){
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
-  }
-
-  /* ---------- 计算层 ---------- */
+  /* ---------- 格式化 ---------- */
   function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 
   function fmtDate(ts){
     var d = new Date(ts);
-    var y = d.getFullYear();
-    var m = d.getMonth() + 1;
-    var day = d.getDate();
-    return y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+    var p = function(n){ return n < 10 ? '0' + n : n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
   function fmtStamp(ts){
@@ -325,13 +457,64 @@ input{font-family:inherit;font-size:16px}
     return '更新于 ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
+  function fmtNum(n){
+    if(typeof n !== 'number' || !isFinite(n)) return '—';
+    if(n >= 10000) return (n / 10000).toFixed(2) + ' 万';
+    return Math.round(n).toLocaleString('zh-CN');
+  }
+
   function daysBetween(a, b){
     var ms = new Date(b).setHours(0,0,0,0) - new Date(a).setHours(0,0,0,0);
     return Math.round(ms / 86400000);
   }
 
-  /* ---------- 渲染层 ---------- */
+  /* ---------- 渲染 ---------- */
+  function renderGate(){
+    var gate = document.getElementById('gate');
+    var card = document.getElementById('mainCard');
+    var banner = document.getElementById('banner');
+    var refresh = document.getElementById('btnRefresh');
+    var logout = document.getElementById('btnLogout');
+    var userBox = document.getElementById('userBox');
+
+    if(state.loggedIn){
+      gate.style.display = 'none';
+      card.style.display = '';
+      banner.style.display = '';
+      refresh.style.display = '';
+      logout.style.display = '';
+      userBox.style.display = '';
+    }else{
+      gate.style.display = '';
+      card.style.display = 'none';
+      banner.style.display = 'none';
+      refresh.style.display = 'none';
+      logout.style.display = 'none';
+      userBox.style.display = 'none';
+    }
+  }
+
+  function renderUser(){
+    if(!state.loggedIn) return;
+    var acc = state.account || '';
+    var name = document.getElementById('userName');
+    var ava = document.getElementById('userAva');
+    var sub = document.getElementById('userSub');
+    if(acc){
+      name.textContent = acc;
+      // 用 UID 末两位做头像文字，避免出现空白
+      var tail = acc.replace(/\*/g, '').slice(-2);
+      ava.textContent = tail || 'AL';
+      sub.textContent = '阿里云账号';
+    }else{
+      name.textContent = '已登录';
+      ava.textContent = 'AL';
+      sub.textContent = '阿里云账号';
+    }
+  }
+
   function renderRing(){
+    if(state.used === null) return;
     var used = clamp(state.used, 0, 1);
     var remainPct = (1 - used) * 100;
     var fg = document.getElementById('ringFg');
@@ -339,11 +522,13 @@ input{font-family:inherit;font-size:16px}
     fg.setAttribute('stroke', color);
     fg.setAttribute('stroke-dasharray', CIRC.toFixed(1));
     fg.setAttribute('stroke-dashoffset', (CIRC * used).toFixed(1));
-    document.getElementById('remainPct').textContent = remainPct.toFixed(1);
-    document.getElementById('remainPct').style.color = color;
+    var el = document.getElementById('remainPct');
+    el.textContent = remainPct.toFixed(1);
+    el.style.color = color;
   }
 
   function renderUsed(){
+    if(state.used === null) return;
     var used = clamp(state.used, 0, 1);
     var pct = used * 100;
     document.getElementById('usedPct').textContent = pct.toFixed(1) + '%';
@@ -352,7 +537,17 @@ input{font-family:inherit;font-size:16px}
     bar.style.background = pct >= 80 ? '#dc2626' : (pct >= 60 ? '#d97706' : '#2563eb');
   }
 
+  function renderCredits(){
+    var el = document.getElementById('creditDetail');
+    if(typeof state.usedCredits === 'number' && typeof state.totalCredits === 'number' && state.totalCredits > 0){
+      el.innerHTML = fmtNum(state.usedCredits) + ' <small>/ ' + fmtNum(state.totalCredits) + '</small>';
+    }else{
+      el.textContent = '—';
+    }
+  }
+
   function renderReset(){
+    if(!state.reset){ return; }
     document.getElementById('resetDate').textContent = fmtDate(state.reset);
     var left = daysBetween(Date.now(), state.reset);
     var el = document.getElementById('daysLeft');
@@ -366,8 +561,8 @@ input{font-family:inherit;font-size:16px}
   }
 
   function renderBanner(){
-    var used = clamp(state.used, 0, 1);
-    var remain = (1 - used) * 100;
+    if(state.used === null || !state.loggedIn) return;
+    var remain = (1 - clamp(state.used, 0, 1)) * 100;
     var b = document.getElementById('banner');
     var txt = document.getElementById('bannerTxt');
     var sp = document.getElementById('bannerSp');
@@ -379,8 +574,8 @@ input{font-family:inherit;font-size:16px}
     }else{
       txt.innerHTML = '<b>额度充足</b>，剩余 ' + remain.toFixed(1) + '%';
     }
-    var left = daysBetween(Date.now(), state.reset);
-    sp.textContent = left > 0 ? ('距重置 ' + left + ' 天') : '本周期已结束';
+    var left = state.reset ? daysBetween(Date.now(), state.reset) : null;
+    sp.textContent = left === null ? '' : (left > 0 ? ('距重置 ' + left + ' 天') : '本周期已结束');
   }
 
   function renderStamp(){
@@ -388,62 +583,163 @@ input{font-family:inherit;font-size:16px}
   }
 
   function refreshAll(){
-    renderBanner();
+    renderGate();
+    renderUser();
     renderRing();
     renderUsed();
+    renderCredits();
     renderReset();
+    renderBanner();
     renderStamp();
   }
 
-  /* ---------- 事件层 ---------- */
-  function bind(){
-    document.getElementById('btnSave').addEventListener('click', function(){
-      var inp = document.getElementById('inputPct');
-      var v = parseFloat(inp.value);
-      if(isNaN(v) || v < 0 || v > 100){
-        inp.focus();
-        inp.style.borderColor = '#dc2626';
-        setTimeout(function(){ inp.style.borderColor = ''; }, 1200);
-        return;
-      }
-      state.used = v / 100;
-      state.updatedAt = Date.now();
-      save();
-      inp.value = '';
+  /* ---------- 交互 ---------- */
+  function setBusy(b, text){
+    var btn = document.getElementById('btnRefresh');
+    var icon = document.getElementById('refreshIcon');
+    var label = document.getElementById('refreshText');
+    if(b){
+      btn.classList.add('loading');
+      if(icon) icon.classList.add('spin');
+      if(label && text) label.textContent = text;
+    }else{
+      btn.classList.remove('loading');
+      if(icon) icon.classList.remove('spin');
+      if(label && text) label.textContent = text;
+    }
+  }
+
+  function doRefresh(){
+    if(!state.loggedIn) return;
+    setBusy(true, '刷新中');
+    call('refresh', 45000).then(function(p){
+      applyPayload(p);
+      state.loggedIn = true;
       refreshAll();
+    }).catch(function(e){
+      if(e.message === 'NO_BRIDGE'){
+        showBannerErr('浏览器模式下无法刷新，请在桌面客户端里使用');
+      }else{
+        showBannerErr(e.message);
+      }
+    }).then(function(){
+      setBusy(false, '刷新');
     });
+  }
 
-    document.getElementById('inputPct').addEventListener('keydown', function(e){
-      if(e.key === 'Enter') document.getElementById('btnSave').click();
-    });
+  function showBannerErr(msg){
+    var b = document.getElementById('banner');
+    var txt = document.getElementById('bannerTxt');
+    var sp = document.getElementById('bannerSp');
+    b.className = 'banner hot';
+    txt.innerHTML = '<b>刷新失败</b> · ' + esc(msg);
+    sp.textContent = '';
+  }
 
-    document.getElementById('btnRefresh').addEventListener('click', function(){
-      var inp = document.getElementById('inputPct');
-      inp.scrollIntoView({behavior:'smooth', block:'center'});
-      inp.focus();
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
+  }
+
+  function doLogin(){
+    var btn = document.getElementById('btnLogin');
+    btn.classList.add('loading');
+    btn.textContent = '等待浏览器授权…';
+    call('login', 320000).then(function(p){
+      applyPayload(p);
+      state.loggedIn = true;
+      refreshAll();
+    }).catch(function(e){
+      if(e.message === 'NO_BRIDGE'){
+        showBannerErr('请在桌面客户端里登录');
+      }else{
+        alert('登录失败：' + e.message);
+      }
+      renderGate();
+    }).then(function(){
+      btn.classList.remove('loading');
+      btn.textContent = '使用阿里云账号登录';
+    });
+  }
+
+  function doLogout(){
+    if(!confirm('退出后需要重新登录才能查看额度，确定吗？')) return;
+    call('logout', 20000).then(function(){
+      state.loggedIn = false;
+      state.used = null;
+      state.usedCredits = null;
+      state.totalCredits = null;
+      state.reset = null;
+      state.account = '';
+      state.updatedAt = null;
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      refreshAll();
+    }).catch(function(e){
+      alert('退出失败：' + e.message);
+    });
+  }
+
+  function bind(){
+    document.getElementById('btnLogin').addEventListener('click', doLogin);
+    document.getElementById('btnRefresh').addEventListener('click', doRefresh);
+    document.getElementById('btnLogout').addEventListener('click', doLogout);
 
     document.getElementById('btnExport').addEventListener('click', function(){
-      var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      var data = {
+        账号: state.account || '(未登录)',
+        已用百分比: state.used === null ? null : +(state.used * 100).toFixed(2),
+        已用额度: state.usedCredits,
+        总额度: state.totalCredits,
+        重置时间: state.reset ? fmtDate(state.reset) : null,
+        导出时间: fmtDate(Date.now())
+      };
+      var blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'token-余额-' + fmtDate(Date.now()) + '.json';
+      a.download = 'token-额度-' + fmtDate(Date.now()) + '.json';
       a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
     });
+
+    // 每分钟刷新一次"距重置"，不重新拉数据
+    setInterval(function(){
+      if(state.loggedIn){ renderReset(); renderBanner(); }
+    }, 60000);
   }
 
   /* ---------- 启动 ---------- */
   function boot(){
-    load();
-    bind();
+    // 先用缓存把界面点亮，避免白屏闪烁
+    cacheLoad();
     refreshAll();
+
+    call('status', 10000).then(function(p){
+      state.loggedIn = !!p.loggedIn;
+      if(p.loggedIn){
+        applyPayload(p);
+        if(typeof p.usedPct !== 'number'){
+          // 已登录但没有数据，自动拉一次
+          return call('refresh', 45000).then(function(q){
+            applyPayload(q);
+            state.loggedIn = true;
+          });
+        }
+      }
+      refreshAll();
+    }).catch(function(e){
+      // 在浏览器里打开（没有桥）：保留缓存数字，但标记为未登录
+      if(e.message === 'NO_BRIDGE'){
+        state.loggedIn = false;
+        refreshAll();
+      }
+    });
   }
 
   if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', boot);
+    document.addEventListener('DOMContentLoaded', function(){ bind(); boot(); });
   }else{
-    boot();
+    bind(); boot();
   }
 })();
 </script>

@@ -124,7 +124,7 @@ for (const e of entries) {
   }
 }
 
-const out = path.join(rel, '研发效能台-v0.2.0.zip');
+const out = path.join(rel, '研发效能台-v0.3.0.zip');
 if (fs.existsSync(out)) fs.unlinkSync(out);
 
 const size = makeZip(out, entries);
