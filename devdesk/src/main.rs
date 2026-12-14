@@ -1,43 +1,598 @@
+// 研发效能台 —— Windows 桌面外壳 (devdesk)
+//
+// 技术栈 : 纯 Rust + webview2-com，复用系统自带的 WebView2 运行时
+// 构建   : GNU toolchain 可用；不依赖 MSVC / windres / dlltool
+// 分发   : devdesk.exe + WebView2Loader.dll，合计约 450KB
+//
+// 界面来源: 编译期把 workbench/token-balance.html 内嵌进 exe；
+//          运行时写入 %LOCALAPPDATA%\DevDesk\www\index.html，
+//          再通过虚拟主机 https://app.local/ 加载 ——
+//          这样页面拥有真实 origin，localStorage 可以正常持久化。
+//
+// 关键设计：WebView2 的 Navigate 不能在 controller-created 回调里直接调用
+// （会重入 COM 导致卡死），必须 PostMessage 回消息循环后再导航。
+
 #![windows_subsystem = "windows"]
 
+use std::cell::RefCell;
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
-use std::ptr::null_mut;
 
-type Hwnd = *mut core::ffi::c_void;
-type Hinstance = *mut core::ffi::c_void;
+use webview2_com::{
+    CreateCoreWebView2ControllerCompletedHandler,
+    CreateCoreWebView2EnvironmentCompletedHandler, Microsoft::Web::WebView2::Win32::*,
+};
+use windows::{
+    core::{Interface, PCWSTR, PWSTR, HSTRING},
+    Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
+    Win32::Graphics::Gdi::{UpdateWindow, COLOR_WINDOW, HBRUSH},
+    Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
+    Win32::System::LibraryLoader::GetModuleHandleW,
+    Win32::UI::WindowsAndMessaging::*,
+};
+
+// ───────────────────────────── 内嵌资源 ─────────────────────────────
+
+const APP_HTML: &str = include_str!("../../workbench/token-balance.html");
+const APP_TITLE: &str = "研发效能台";
+const APP_HOST: &str = "app.local";
+
+const WIN_W: i32 = 1120;
+const WIN_H: i32 = 780;
+const MIN_W: i32 = 760;
+const MIN_H: i32 = 540;
+
+const DATA_DIR: &str = "DevDesk";
+
+// 自定义消息：环境就绪后，从消息循环里执行导航
+const WM_APP_NAVIGATE: u32 = WM_APP + 1;
+const WM_APP_PROBE: u32 = WM_APP + 2;
+
+// ───────────────────────────── DPI ─────────────────────────────
 
 #[link(name = "user32")]
 extern "system" {
-    fn MessageBoxW(hwnd: Hwnd, text: *const u16, caption: *const u16, utype: u32) -> i32;
+    fn SetProcessDpiAwarenessContext(value: isize) -> i32;
+    fn GetDpiForWindow(hwnd: HWND) -> u32;
 }
 
-#[link(name = "kernel32")]
-extern "system" {
-    fn GetModuleHandleW(name: *const u16) -> Hinstance;
+const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2: isize = -4;
+
+fn dpi_of(hwnd: HWND) -> u32 {
+    let d = unsafe { GetDpiForWindow(hwnd) };
+    if d == 0 { 96 } else { d }
 }
 
-const MB_OK: u32 = 0x0000_0000;
-const MB_ICONINFORMATION: u32 = 0x0000_0040;
+fn scale(v: i32, dpi: u32) -> i32 {
+    ((v as i64 * dpi as i64) / 96) as i32
+}
+
+// ───────────────────────────── 全局状态 ─────────────────────────────
+
+thread_local! {
+    static CONTROLLER: RefCell<Option<ICoreWebView2Controller>> = const { RefCell::new(None) };
+    static CORE: RefCell<Option<ICoreWebView2>> = const { RefCell::new(None) };
+    static WWW_DIR: RefCell<Vec<u16>> = const { RefCell::new(Vec::new()) };
+}
+
+const PROBE_TIMER: usize = 0x1001;
+
+const PROBE_JS: &str = r#"
+    (function(){
+        var out = {
+            href: location.href,
+            ready: document.readyState,
+            title: document.title,
+            bodyLen: document.body ? document.body.innerHTML.length : -1,
+            idCount: document.querySelectorAll('[id]').length
+        };
+        var r = document.getElementById('remainPct');
+        var u = document.getElementById('usedPct');
+        var d = document.getElementById('resetDate');
+        out.remain = r ? r.textContent : null;
+        out.used   = u ? u.textContent : null;
+        out.reset  = d ? d.textContent : null;
+        try { out.ls = localStorage.length + ' keys'; } catch(e) { out.ls = 'ERR:' + e.name; }
+        try { out.allKeys = Object.keys(document.getElementById('wall') ? {} : {}); } catch(e){}
+        return JSON.stringify(out);
+    })()
+"#;
 
 fn wide(s: &str) -> Vec<u16> {
-    OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    OsStr::new(s)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect()
 }
+
+// ───────────────────────────── 诊断日志 ─────────────────────────────
+
+fn log(msg: &str) {
+    use std::io::Write;
+    let base = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".to_string());
+    let dir = format!("{}\\{}", base, DATA_DIR);
+    let _ = std::fs::create_dir_all(&dir);
+    let path = format!("{}\\devdesk.log", dir);
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = writeln!(f, "{}", msg);
+    }
+}
+
+// ───────────────────────────── 资源落地 ─────────────────────────────
+
+fn prepare_www() -> Vec<u16> {
+    let base = std::env::var("LOCALAPPDATA")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_else(|_| ".".to_string());
+
+    let www = format!("{}\\{}\\www", base, DATA_DIR);
+    let _ = std::fs::create_dir_all(&www);
+    let index = format!("{}\\index.html", www);
+    let _ = std::fs::write(&index, APP_HTML);
+
+    wide(&www)
+}
+
+fn user_data_dir() -> Vec<u16> {
+    let base = std::env::var("LOCALAPPDATA")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_else(|_| ".".to_string());
+    let p = format!("{}\\{}\\data", base, DATA_DIR);
+    let _ = std::fs::create_dir_all(&p);
+    wide(&p)
+}
+
+// ───────────────────────────── 布局 ─────────────────────────────
+
+fn resize_webview(hwnd: HWND) {
+    let mut rc = RECT::default();
+    unsafe {
+        if GetClientRect(hwnd, &mut rc).is_err() {
+            return;
+        }
+    }
+    CONTROLLER.with(|c| {
+        if let Some(ctrl) = c.borrow().as_ref() {
+            let _ = unsafe { ctrl.SetBounds(rc) };
+        }
+    });
+}
+
+// ───────────────────────────── 导航（在消息循环里执行） ─────────────────────────────
+
+fn do_navigate(hwnd: HWND) {
+    CORE.with(|c| {
+        let guard = c.borrow();
+        let core = match guard.as_ref() {
+            Some(x) => x,
+            None => {
+                log("[nav] 无 core，放弃");
+                return;
+            }
+        };
+
+        // 先注册 NavigationCompleted，用来拿确切错误码
+        unsafe {
+            if let Ok(nav) = core.cast::<ICoreWebView2_2>() {
+                let handler = webview2_com::NavigationCompletedEventHandler::create(Box::new(
+                    |_sender, args: Option<ICoreWebView2NavigationCompletedEventArgs>| {
+                        if let Some(a) = args {
+                            unsafe {
+                                let mut ok = windows::Win32::Foundation::BOOL(0);
+                                let _ = a.IsSuccess(&mut ok);
+                                let mut st = COREWEBVIEW2_WEB_ERROR_STATUS::default();
+                                let _ = a.WebErrorStatus(&mut st);
+                                log(&format!(
+                                    "[navdone] success={} status={:?}",
+                                    ok.as_bool(),
+                                    st
+                                ));
+                            }
+                        } else {
+                            log("[navdone] args=None");
+                        }
+                        Ok(())
+                    },
+                ));
+                let mut token = windows::Win32::System::WinRT::EventRegistrationToken::default();
+                let hr = nav.add_NavigationCompleted(&handler, &mut token);
+                log(&format!("[nav] 事件注册 ok={}", hr.is_ok()));
+                std::mem::forget(handler);
+            }
+        }
+
+        // 虚拟主机映射 https://app.local/ -> %LOCALAPPDATA%\DevDesk\www
+        let mapped = match core.cast::<ICoreWebView2_3>() {
+            Ok(c3) => WWW_DIR.with(|d| {
+                let dir = d.borrow();
+                let host = wide(APP_HOST);
+                unsafe {
+                    c3.SetVirtualHostNameToFolderMapping(
+                        PCWSTR(host.as_ptr()),
+                        PCWSTR(dir.as_ptr()),
+                        COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW,
+                    )
+                    .is_ok()
+                }
+            }),
+            Err(_) => false,
+        };
+
+        // 依次尝试多种加载方式，第一个成功的即采用
+        let mut loaded = false;
+
+        if mapped {
+            let url = format!("https://{}/index.html", APP_HOST);
+            log(&format!("[nav] 尝试虚拟主机: {}", url));
+            let u = wide(&url);
+            unsafe {
+                if core.Navigate(PCWSTR(u.as_ptr())).is_ok() {
+                    log("[nav] 虚拟主机导航已投递");
+                    loaded = true;
+                }
+            }
+        }
+
+        if !loaded {
+            // 退回本地文件 URL —— 这是最稳的一条路，不依赖虚拟主机服务
+            let file_url = WWW_DIR.with(|d| {
+                let dir = d.borrow();
+                let p = String::from_utf16_lossy(&dir[..dir.len().saturating_sub(1)]);
+                format!("file:///{}/index.html", p.replace('\\', "/"))
+            });
+            log(&format!("[nav] 尝试 file: {}", file_url));
+            let u = wide(&file_url);
+            unsafe {
+                if core.Navigate(PCWSTR(u.as_ptr())).is_ok() {
+                    log("[nav] file 导航已投递");
+                    loaded = true;
+                }
+            }
+        }
+
+        if !loaded {
+            log("[nav] 降级 NavigateToString");
+            let html = HSTRING::from(APP_HTML);
+            unsafe {
+                let _ = core.NavigateToString(&html);
+            }
+        }
+
+        unsafe {
+            let t = SetTimer(hwnd, PROBE_TIMER, 3000, None);
+            log(&format!("[timer] SetTimer={}", t));
+        }
+    });
+}
+
+fn do_probe(hwnd: HWND) {
+    // 健康检查：Source 仍是 about:blank 说明 WebView2 没跑起来（进程崩溃或渲染失败），
+    // 此时退回系统浏览器，保证用户总能看到界面。
+    CORE.with(|c| {
+        let guard = c.borrow();
+        if let Some(core) = guard.as_ref() {
+            unsafe {
+                let mut src = PWSTR::null();
+                let url = if core.Source(&mut src).is_ok() {
+                    src.to_string().unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                log(&format!("[probe] Source={}", url));
+
+                if url.is_empty() || url.starts_with("about:blank") {
+                    log("[probe] WebView2 未加载页面，降级到系统浏览器");
+                    fallback_browser(hwnd);
+                    return;
+                }
+            }
+
+            let js = HSTRING::from(PROBE_JS);
+            let h = webview2_com::ExecuteScriptCompletedHandler::create(Box::new(
+                |hr, result: String| {
+                    log(&format!("[dom] hr={:?} raw={}", hr.is_ok(), result));
+                    Ok(())
+                },
+            ));
+            unsafe {
+                match core.ExecuteScript(&js, &h) {
+                    Ok(()) => log("[probe] ExecuteScript 已投递"),
+                    Err(e) => log(&format!("[probe] ExecuteScript 失败: {:?}", e)),
+                }
+            }
+        } else {
+            log("[probe] 无 core");
+        }
+    });
+}
+
+// ───────────────────────────── 兜底：系统浏览器 ─────────────────────────────
+
+#[link(name = "shell32")]
+extern "system" {
+    fn ShellExecuteW(
+        hwnd: HWND,
+        op: PCWSTR,
+        file: PCWSTR,
+        params: PCWSTR,
+        dir: PCWSTR,
+        show: i32,
+    ) -> isize;
+}
+
+#[link(name = "user32")]
+extern "system" {
+    fn MessageBoxW(hwnd: HWND, text: PCWSTR, caption: PCWSTR, utype: u32) -> i32;
+}
+
+const SW_SHOWNORMAL: i32 = 1;
+const MB_OK: u32 = 0x0000_0000;
+const MB_ICONWARNING: u32 = 0x0000_0030;
+
+/// WebView2 不可用时，用系统默认浏览器打开同一个页面
+fn fallback_browser(hwnd: HWND) {
+    let file_url = WWW_DIR.with(|d| {
+        let dir = d.borrow();
+        if dir.is_empty() {
+            return String::new();
+        }
+        let p = String::from_utf16_lossy(&dir[..dir.len().saturating_sub(1)]);
+        format!("file:///{}/index.html", p.replace('\\', "/"))
+    });
+    if file_url.is_empty() {
+        return;
+    }
+
+    let op = wide("open");
+    let f = wide(&file_url);
+    let r = unsafe {
+        ShellExecuteW(
+            hwnd,
+            PCWSTR(op.as_ptr()),
+            PCWSTR(f.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    log(&format!("[fallback] ShellExecute={}", r as isize));
+
+    let text = wide(
+        "本机 WebView2 内嵌浏览器启动失败，已改用系统浏览器打开工作台。\n\n\
+         常见原因：WebView2 运行时被安全软件拦截，或运行环境限制了\n\
+         浏览器多进程沙箱。安装/修复 “Microsoft Edge WebView2 Runtime”\n\
+         后本窗口即可正常显示界面。",
+    );
+    let cap = wide("研发效能台");
+    unsafe {
+        MessageBoxW(hwnd, PCWSTR(text.as_ptr()), PCWSTR(cap.as_ptr()), MB_OK | MB_ICONWARNING);
+    }
+}
+
+// ───────────────────────────── WebView2 初始化 ─────────────────────────────
+
+fn init_webview(hwnd: HWND) {
+    let user_data = user_data_dir();
+    log("[init] 开始创建 WebView2 环境");
+
+    let env_handler = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(
+        move |hr, env: Option<ICoreWebView2Environment>| {
+            log(&format!("[env] ok={} got={}", hr.is_ok(), env.is_some()));
+            let env = match env {
+                Some(e) => e,
+                None => {
+                    log("[env] 环境创建失败");
+                    return Ok(());
+                }
+            };
+
+            let ctrl_handler = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
+                move |hr2, ctrl: Option<ICoreWebView2Controller>| {
+                    log(&format!(
+                        "[ctrl] ok={} got={}",
+                        hr2.is_ok(),
+                        ctrl.is_some()
+                    ));
+                    let ctrl = match ctrl {
+                        Some(c) => c,
+                        None => {
+                            log("[ctrl] 控制器创建失败");
+                            return Ok(());
+                        }
+                    };
+
+                    unsafe {
+                        let _ = ctrl.SetIsVisible(true);
+
+                        // 先存控制器，resize 才取得到
+                        CONTROLLER.with(|c| *c.borrow_mut() = Some(ctrl.clone()));
+                        resize_webview(hwnd);
+                    }
+
+                    // 取出 core webview
+                    match unsafe { ctrl.CoreWebView2() } {
+                        Ok(core) => {
+                            unsafe {
+                                if let Ok(s) = core.Settings() {
+                                    let _ = s.SetAreDefaultContextMenusEnabled(false);
+                                    let _ = s.SetAreDevToolsEnabled(false);
+                                    let _ = s.SetIsStatusBarEnabled(false);
+                                    let _ = s.SetIsZoomControlEnabled(false);
+                                    if let Ok(s3) = s.cast::<ICoreWebView2Settings3>() {
+                                        let _ = s3.SetAreBrowserAcceleratorKeysEnabled(false);
+                                    }
+                                }
+                            }
+                            CORE.with(|c| *c.borrow_mut() = Some(core));
+                            log("[ctrl] core 就绪");
+
+                            // 关键：不在回调里导航，扔回消息循环
+                            unsafe {
+                                let _ = PostMessageW(hwnd, WM_APP_NAVIGATE, WPARAM(0), LPARAM(0));
+                            }
+                        }
+                        Err(e) => log(&format!("[ctrl] CoreWebView2 获取失败: {:?}", e)),
+                    }
+
+                    Ok(())
+                },
+            ));
+
+            unsafe {
+                let _ = env.CreateCoreWebView2Controller(hwnd, &ctrl_handler);
+            }
+            Ok(())
+        },
+    ));
+
+    unsafe {
+        let r = CreateCoreWebView2EnvironmentWithOptions(
+            PCWSTR::null(),
+            PCWSTR(user_data.as_ptr()),
+            None,
+            &env_handler,
+        );
+        log(&format!("[env-create] {:?}", r.is_ok()));
+    }
+}
+
+// ───────────────────────────── 窗口过程 ─────────────────────────────
+
+unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    match msg {
+        WM_CREATE => {
+            init_webview(hwnd);
+            LRESULT(0)
+        }
+        WM_APP_NAVIGATE => {
+            do_navigate(hwnd);
+            LRESULT(0)
+        }
+        WM_APP_PROBE => {
+            do_probe(hwnd);
+            LRESULT(0)
+        }
+        WM_TIMER => {
+            if wparam.0 == PROBE_TIMER {
+                KillTimer(hwnd, PROBE_TIMER);
+                do_probe(hwnd);
+            }
+            LRESULT(0)
+        }
+        WM_SIZE => {
+            resize_webview(hwnd);
+            LRESULT(0)
+        }
+        WM_GETMINMAXINFO => {
+            let mmi = lparam.0 as *mut MINMAXINFO;
+            if !mmi.is_null() {
+                let d = dpi_of(hwnd);
+                (*mmi).ptMinTrackSize.x = scale(MIN_W, d);
+                (*mmi).ptMinTrackSize.y = scale(MIN_H, d);
+            }
+            LRESULT(0)
+        }
+        WM_DPICHANGED => {
+            let rc = lparam.0 as *const RECT;
+            if !rc.is_null() {
+                let r = *rc;
+                SetWindowPos(
+                    hwnd,
+                    None,
+                    r.left,
+                    r.top,
+                    r.right - r.left,
+                    r.bottom - r.top,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+            resize_webview(hwnd);
+            LRESULT(0)
+        }
+        WM_DESTROY => {
+            PostQuitMessage(0);
+            LRESULT(0)
+        }
+        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}
+
+// ───────────────────────────── 入口 ─────────────────────────────
 
 fn main() {
     unsafe {
-        let _ = GetModuleHandleW(std::ptr::null());
-    }
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
 
-    let text = wide("研发效能台已启动。\n\n接下来会在这里接入 Jenkins 构建监控与 AI 分析。");
-    let caption = wide("研发效能台");
+        let www = prepare_www();
+        WWW_DIR.with(|d| *d.borrow_mut() = www);
 
-    unsafe {
-        MessageBoxW(
-            null_mut(),
-            text.as_ptr(),
-            caption.as_ptr(),
-            MB_OK | MB_ICONINFORMATION,
-        );
+        let hmodule = match GetModuleHandleW(PCWSTR::null()) {
+            Ok(h) => h,
+            Err(_) => return,
+        };
+        let hinstance = HINSTANCE(hmodule.0);
+
+        let class_name = wide("DevDeskWebViewHost");
+        let wc = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: CS_HREDRAW | CS_VREDRAW,
+            lpfnWndProc: Some(wndproc),
+            hInstance: hinstance,
+            hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
+            hbrBackground: HBRUSH((COLOR_WINDOW.0 as isize + 1) as *mut core::ffi::c_void),
+            lpszClassName: PCWSTR(class_name.as_ptr()),
+            ..Default::default()
+        };
+
+        if RegisterClassExW(&wc) == 0 {
+            CoUninitialize();
+            return;
+        }
+
+        let title = wide(APP_TITLE);
+
+        let sw = GetSystemMetrics(SM_CXSCREEN);
+        let sh = GetSystemMetrics(SM_CYSCREEN);
+        let w = WIN_W.min(sw - 80).max(MIN_W);
+        let h = WIN_H.min(sh - 120).max(MIN_H);
+        let x = (sw - w) / 2;
+        let y = (sh - h) / 2;
+
+        let hwnd = match CreateWindowExW(
+            WINDOW_EX_STYLE::default(),
+            PCWSTR(class_name.as_ptr()),
+            PCWSTR(title.as_ptr()),
+            WS_OVERLAPPEDWINDOW,
+            x,
+            y,
+            w,
+            h,
+            None,
+            None,
+            hinstance,
+            None,
+        ) {
+            Ok(h) => h,
+            Err(_) => {
+                CoUninitialize();
+                return;
+            }
+        };
+
+        let _ = ShowWindow(hwnd, SW_SHOW);
+        let _ = UpdateWindow(hwnd);
+
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+
+        CoUninitialize();
     }
 }

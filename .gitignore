@@ -1,8 +1,13 @@
 # ---- 构建产物 ----
 devdesk/target/
 devdesk/release/
+devdesk/Cargo.lock.bak
 *.exe
 *.zip
+
+# ---- 截图/临时输出 ----
+out/
+shot.png
 
 # ---- 凭据与私有数据（重要：切勿提交）----
 bl_login.log

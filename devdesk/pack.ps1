@@ -10,9 +10,10 @@ $inner = Join-Path $stage "研发效能台"
 New-Item -ItemType Directory -Path $inner -Force | Out-Null
 
 Copy-Item (Join-Path $rel "devdesk.exe") (Join-Path $inner "研发效能台.exe")
+Copy-Item (Join-Path $rel "WebView2Loader.dll") (Join-Path $inner "WebView2Loader.dll")
 Copy-Item (Join-Path $root "说明.txt") (Join-Path $inner "说明.txt")
 
-$zip = Join-Path $rel "研发效能台-v0.1.0.zip"
+$zip = Join-Path $rel "研发效能台-v0.2.0.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force -Confirm:$false }
 
 Compress-Archive -Path $inner -DestinationPath $zip -CompressionLevel Optimal
