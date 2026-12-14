@@ -97,13 +97,16 @@ const PROBE_JS: &str = r#"
         out.used   = u ? u.textContent : null;
         out.reset  = d ? d.textContent : null;
         try { out.ls = localStorage.length + ' keys'; } catch(e) { out.ls = 'ERR:' + e.name; }
-        // 页面结构自检：确认两个页面容器和关键入口都在
-        out.pages = [];
-        var ps = document.querySelectorAll('.page');
-        for (var i = 0; i < ps.length; i++) {
-            out.pages.push(ps[i].id + ':' + (ps[i].classList.contains('on') ? 'on' : 'off'));
-        }
-        out.hasNavAccount = !!document.getElementById('navAccount');
+        // 页面结构自检：单页结构，账号卡内嵌在额度卡下面
+        function vis(id){ var e = document.getElementById(id); return e ? (e.style.display === 'none' ? 'hidden' : 'show') : 'X'; }
+        out.gate    = vis('gate');      // 未登录时 show
+        out.main    = vis('mainCard');  // 已登录时 show
+        out.accCard = vis('accCard');   // 已登录时 show（账号信息，不单独开页）
+        out.accName = (document.getElementById('accName') || {}).textContent;
+        out.accUid  = (document.getElementById('accUid')  || {}).textContent;
+        out.accQuota= (document.getElementById('accQuota')|| {}).textContent;
+        out.hasNavAccount = !!document.getElementById('navAccount'); // 应为 false：不再有独立页
+        out.pageCount = document.querySelectorAll('.page').length;    // 应为 0
         out.hasUserBtn = !!document.getElementById('userBtn');
         out.hasBtnLogout = !!document.getElementById('btnLogout');
         out.logoutLabel = (function(){
@@ -114,31 +117,28 @@ const PROBE_JS: &str = r#"
     })()
 "#;
 
-/// 自检脚本：真实走一遍点击，验证导航和按钮是否真的响应。
+/// 自检脚本：真实走一遍点击，验证单页结构下账号卡是否正常。
 /// 只在设置了 DEVDESK_SELFTEST=1 时执行，正常使用不会跑。
 const SELFTEST_JS: &str = r#"
     (function(){
         var log = [];
         var errs = [];
         window.addEventListener('error', function(e){ errs.push(e.message); });
+        function vis(id){ var e = document.getElementById(id); return e ? (e.style.display === 'none' ? 'hidden' : 'show') : 'X'; }
         function snap(tag){
-            var t = document.getElementById('page-token');
-            var a = document.getElementById('page-account');
-            log.push(tag + ' => token:' + (t ? t.className : 'X')
-                         + ' account:' + (a ? a.className : 'X'));
+            log.push(tag + ' => gate:' + vis('gate') + ' main:' + vis('mainCard') + ' acc:' + vis('accCard'));
         }
         snap('初始');
 
-        var na = document.getElementById('navAccount');
-        if (!na) { return 'FAIL: 没有 navAccount'; }
-        na.click();
-        snap('点侧栏账号管理');
-
-        var nb = document.getElementById('navToken');
-        if (nb) { nb.click(); snap('点回Token余额'); }
-
+        // 点侧栏底部账号按钮：应滚动定位，不跳页（页面本来就只有一页）
         var ub = document.getElementById('userBtn');
-        if (ub) { ub.click(); snap('点底部账号按钮'); }
+        if (!ub) { return 'FAIL: 没有 userBtn'; }
+        ub.click();
+        snap('点底部账号按钮');
+
+        // 单页结构校验：残留的页面容器应该为 0，否则说明旧版 HTML 还在
+        var pageCount = document.querySelectorAll('.page').length;
+        var navAccount = !!document.getElementById('navAccount');
 
         var lo = document.getElementById('btnLogout');
         var loText = lo ? lo.textContent.trim() : 'X';
@@ -146,8 +146,12 @@ const SELFTEST_JS: &str = r#"
         return JSON.stringify({
             steps: log,
             errs: errs,
+            pageCount: pageCount,
+            navAccount: navAccount,
             logoutText: loText,
-            stillOnAccount: (document.getElementById('page-account') || {}).className
+            accName: (document.getElementById('accName') || {}).textContent,
+            accUid: (document.getElementById('accUid') || {}).textContent,
+            accQuota: (document.getElementById('accQuota') || {}).textContent
         });
     })()
 "#;
