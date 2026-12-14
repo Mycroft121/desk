@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>工作台 · Token 余额</title>
+<title>研发工作台 · DevDesk</title>
 <style>
 :root{
   --bg:#f6f7f9; --card:#fff; --ink:#111827; --ink2:#6b7280; --ink3:#9ca3af;
@@ -44,6 +44,27 @@ input{font-family:inherit;font-size:16px}
 .nitem.off{opacity:.4;cursor:not-allowed}
 .ntag{margin-left:auto;font-size:10px;color:var(--ink3);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
 .sfoot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:2px}
+
+/* 页面切换 */
+.page{display:none}
+.page.on{display:block}
+
+/* 侧栏底部账号入口 */
+.userbtn{
+  display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;
+  border-radius:10px;background:var(--line2);margin-top:12px;text-align:left;
+  transition:background .15s;
+}
+.userbtn:hover{background:#e8ebf0}
+.userbtn .ava{
+  width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--blue);
+  color:#fff;font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;
+}
+.userbtn.off .ava{background:var(--ink3)}
+.userbtn .meta{min-width:0;flex:1}
+.userbtn .meta .n{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.userbtn .meta .s{font-size:10.5px;color:var(--ink3);margin-top:-2px}
+.userbtn .chev{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* 右侧 */
 .main{flex:1;min-width:0;padding:24px 28px 48px}
@@ -139,6 +160,55 @@ input{font-family:inherit;font-size:16px}
 .user .meta .n{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .user .meta .s{font-size:10.5px;color:var(--ink3);margin-top:-2px}
 
+/* 卡片内操作条 */
+.cact{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;
+  margin-top:20px;padding-top:18px;border-top:1px solid var(--line2)}
+.cact.left{justify-content:flex-start}
+.btn-danger{color:var(--red);border-color:#fecaca;background:#fff}
+.btn-danger:hover{background:#fef2f2;border-color:#fca5a5}
+
+/* 账号管理页 */
+.accgate{padding:14px 4px;text-align:center}
+.accgate .gico{
+  width:54px;height:54px;border-radius:16px;background:var(--blueSoft);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 18px;
+}
+.accgate .gico svg{width:26px;height:26px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.accgate h2{margin:0 0 7px;font-size:17.5px;font-weight:600}
+.accgate p{margin:0 0 22px;font-size:13px;color:var(--ink2);line-height:1.75}
+.accgate .btn{height:42px;padding:0 26px;font-size:13.5px}
+.accgate .foot{margin-top:16px;font-size:11.5px;color:var(--ink3);line-height:1.7}
+.accgate .foot code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:11px}
+
+.accme{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line2)}
+.bigava{
+  width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:var(--blue);
+  color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;
+}
+.accmeta{min-width:0;flex:1}
+.accmeta .nm{font-size:15.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accmeta .sub{font-size:12px;color:var(--ink3);margin-top:-1px}
+.pill{font-size:11.5px;font-weight:500;padding:3px 10px;border-radius:99px;flex:0 0 auto}
+.pill.ok{background:#ecfdf5;color:var(--green);border:1px solid #a7f3d0}
+.pill.bad{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
+
+.kv{padding:6px 0 2px}
+.kr{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  padding:12px 0;border-bottom:1px solid var(--line2)}
+.kr:last-child{border-bottom:0}
+.kk{font-size:12.5px;color:var(--ink2);flex:0 0 auto}
+.vv{font-size:13px;font-weight:500;text-align:right;word-break:break-all}
+.vv.mono{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--ink2);font-weight:400}
+
+.note{
+  margin-top:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:16px 20px;font-size:12.5px;color:var(--ink2);line-height:1.8;
+}
+.note b{color:var(--ink);font-size:13px}
+.note ul{margin:8px 0;padding-left:18px}
+.note li{margin-bottom:3px}
+.note code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:11px}
+
 .loading{opacity:.5;pointer-events:none;transition:opacity .2s}
 .spin{animation:sp .8s linear infinite;transform-origin:center}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -187,7 +257,7 @@ input{font-family:inherit;font-size:16px}
     </div>
 
     <div class="nlab">核心</div>
-    <button class="nitem on">
+    <button class="nitem on" id="navToken" data-page="token">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       Token 余额
     </button>
@@ -204,26 +274,27 @@ input{font-family:inherit;font-size:16px}
       <span class="ntag">待建</span>
     </button>
 
+    <div class="nlab">系统</div>
+    <button class="nitem" id="navAccount" data-page="account">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      账号管理
+    </button>
+
     <div class="sfoot">
-      <div class="user" id="userBox" style="display:none">
+      <button class="userbtn off" id="userBtn">
         <div class="ava" id="userAva">—</div>
         <div class="meta">
-          <div class="n" id="userName">已登录</div>
-          <div class="s" id="userSub">阿里云</div>
+          <div class="n" id="userName">未登录</div>
+          <div class="s" id="userSub">点击登录</div>
         </div>
-      </div>
-      <button class="nitem" id="btnExport">
-        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        导出备份
-      </button>
-      <button class="nitem" id="btnLogout" style="display:none">
-        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-        退出登录
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
       </button>
     </div>
   </aside>
 
   <main class="main">
+    <!-- ============ 页面：Token 余额 ============ -->
+    <div class="page on" id="page-token">
     <div class="head">
       <div>
         <h1>Token 余额</h1>
@@ -244,24 +315,23 @@ input{font-family:inherit;font-size:16px}
       <span class="sp" id="bannerSp"></span>
     </div>
 
-    <!-- 未登录：只要看到这个卡片 -->
+    <!-- 未登录：引导去账号管理页 -->
     <div class="gate" id="gate" style="display:none">
       <div class="gico">
-        <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       </div>
-      <h2>登录你的阿里云账号</h2>
+      <h2>还没有登录账号</h2>
       <p>
         登录后自动读取百炼 Token Plan 的额度使用情况。<br>
         凭据只保存在本机，不会上传到任何地方。
       </p>
       <div class="gatewarn" id="gateWarn" style="display:none"></div>
-      <button class="btn btn-pri" id="btnLogin">
-        <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/></svg>
-        使用阿里云账号登录
+      <button class="btn btn-pri" id="btnGoAccount">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        前往账号管理登录
       </button>
       <div class="foot">
-        将打开浏览器完成授权，授权完成后自动回到本窗口。<br>
-        命令行用户也可以运行 <code>bl auth login --oauth</code> 复用同一份凭据。
+        账号由「账号管理」统一管理，其他功能页共用这一份登录态。
       </div>
     </div>
 
@@ -322,12 +392,108 @@ input{font-family:inherit;font-size:16px}
           </div>
         </div>
       </div>
+
+      <div class="cact">
+        <button class="btn" id="btnExport">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          导出备份
+        </button>
+      </div>
     </div>
+
+    </div><!-- /page-token -->
+
+    <!-- ============ 页面：账号管理 ============ -->
+    <div class="page" id="page-account">
+      <div class="head">
+        <div>
+          <h1>账号管理</h1>
+          <p>登录态、凭据与授权</p>
+        </div>
+      </div>
+
+      <!-- 未登录 -->
+      <div class="card" id="accGate" style="display:none">
+        <div class="accgate">
+          <div class="gico">
+            <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+          </div>
+          <h2>登录你的阿里云账号</h2>
+          <p>
+            登录后，Token 余额、构建数据、AI 分析等功能都共用这一份登录态，<br>
+            不用每个页面各登录一次。凭据只保存在本机。
+          </p>
+          <div class="gatewarn" id="accWarn" style="display:none"></div>
+          <button class="btn btn-pri" id="btnLogin">
+            <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/></svg>
+            使用阿里云账号登录
+          </button>
+          <div class="foot">
+            将打开浏览器完成授权，完成后自动回到本窗口。<br>
+            命令行用户也可以运行 <code>bl auth login --oauth</code> 复用同一份凭据。
+          </div>
+        </div>
+      </div>
+
+      <!-- 已登录 -->
+      <div id="accMain" style="display:none">
+        <div class="card">
+          <div class="accme">
+            <div class="bigava" id="accAva">AL</div>
+            <div class="accmeta">
+              <div class="nm" id="accName">已登录</div>
+              <div class="sub" id="accSub">阿里云账号</div>
+            </div>
+            <span class="pill ok" id="accState">已登录</span>
+          </div>
+
+          <div class="kv">
+            <div class="kr">
+              <span class="kk">账号 ID</span>
+              <span class="vv" id="accUid">—</span>
+            </div>
+            <div class="kr">
+              <span class="kk">登录方式</span>
+              <span class="vv">OAuth 2.0 授权码 + PKCE</span>
+            </div>
+            <div class="kr">
+              <span class="kk">凭据位置</span>
+              <span class="vv mono" id="accPath">%LOCALAPPDATA%\DevDesk\auth.json</span>
+            </div>
+            <div class="kr">
+              <span class="kk">Token 额度</span>
+              <span class="vv" id="accQuota">—</span>
+            </div>
+          </div>
+
+          <div class="cact left">
+            <button class="btn" id="btnRefreshAcc">
+              <svg id="accRefreshIcon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+              <span id="accRefreshText">刷新状态</span>
+            </button>
+            <button class="btn btn-danger" id="btnLogout">
+              <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+              注销
+            </button>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>注销会做什么</b>
+          <ul>
+            <li>清除本机凭据文件 <code>%LOCALAPPDATA%\DevDesk\auth.json</code></li>
+            <li>向阿里云撤销这次 OAuth 授权</li>
+            <li>所有功能页（Token 余额等）会一起回到未登录状态</li>
+          </ul>
+          不会删除任何云端数据，也不会影响账户本身。下次要用重新登录即可。
+        </div>
+      </div>
+    </div><!-- /page-account -->
   </main>
 </div>
 
 <div class="tabbar">
-  <button class="tab on">
+  <button class="tab on" data-page="token">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
     Token
   </button>
@@ -338,6 +504,10 @@ input{font-family:inherit;font-size:16px}
   <button class="tab" disabled style="opacity:.45">
     <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
     AI
+  </button>
+  <button class="tab" data-page="account">
+    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    账号
   </button>
 </div>
 
@@ -364,7 +534,31 @@ input{font-family:inherit;font-size:16px}
   var seq = 0;
   var waiting = {};      // id -> {ok, fail, done}
 
-  /* ---------- 与 Rust 通信 ---------- */
+  /* ---------- 页面路由 ---------- */
+  var PAGE_KEY = 'wb_devdesk_page';
+  var curPage = 'token';
+
+  function goPage(name){
+    if(name !== 'token' && name !== 'account') name = 'token';
+    curPage = name;
+    var pages = document.querySelectorAll('.page');
+    for(var i = 0; i < pages.length; i++){
+      pages[i].classList.toggle('on', pages[i].id === 'page-' + name);
+    }
+    // 侧栏高亮
+    var navs = document.querySelectorAll('.side .nitem[data-page]');
+    for(var j = 0; j < navs.length; j++){
+      navs[j].classList.toggle('on', navs[j].getAttribute('data-page') === name);
+    }
+    // 底部 Tab 高亮
+    var tabs = document.querySelectorAll('.tabbar .tab[data-page]');
+    for(var k = 0; k < tabs.length; k++){
+      tabs[k].classList.toggle('on', tabs[k].getAttribute('data-page') === name);
+    }
+    window.scrollTo(0, 0);
+    try{ sessionStorage.setItem(PAGE_KEY, name); }catch(e){}
+    renderUser();
+  }
 
   window.__devdesk = {
     resolve: function(id, ok, payload){
@@ -488,62 +682,97 @@ input{font-family:inherit;font-size:16px}
 
   /* ---------- 渲染 ---------- */
   function renderGate(){
+    // —— Token 页：未登录时只显示引导卡 ——
     var gate = document.getElementById('gate');
     var card = document.getElementById('mainCard');
     var banner = document.getElementById('banner');
     var refresh = document.getElementById('btnRefresh');
-    var logout = document.getElementById('btnLogout');
-    var userBox = document.getElementById('userBox');
 
     if(state.loggedIn){
       gate.style.display = 'none';
       card.style.display = '';
       banner.style.display = '';
       refresh.style.display = '';
-      logout.style.display = '';
-      userBox.style.display = '';
     }else{
       gate.style.display = '';
       card.style.display = 'none';
       banner.style.display = 'none';
       refresh.style.display = 'none';
-      logout.style.display = 'none';
-      userBox.style.display = 'none';
       var warn = document.getElementById('gateWarn');
       if(warn){
-        if(state.gateWarn){
-          warn.textContent = state.gateWarn;
-          warn.style.display = '';
-        }else{
-          warn.style.display = 'none';
-        }
+        warn.textContent = state.gateWarn || '';
+        warn.style.display = state.gateWarn ? '' : 'none';
       }
     }
+
+    // —— 账号页：登录 / 未登录两张卡 ——
+    var accGate = document.getElementById('accGate');
+    var accMain = document.getElementById('accMain');
+    if(accGate && accMain){
+      accGate.style.display = state.loggedIn ? 'none' : '';
+      accMain.style.display = state.loggedIn ? '' : 'none';
+      var aw = document.getElementById('accWarn');
+      if(aw){
+        aw.textContent = state.gateWarn || '';
+        aw.style.display = state.gateWarn ? '' : 'none';
+      }
+    }
+    renderAccount();
+  }
+
+  /** 账号管理页的详细信息 */
+  function renderAccount(){
+    var set = function(id, v){
+      var el = document.getElementById(id);
+      if(el) el.textContent = v;
+    };
+    if(!state.loggedIn){
+      set('accUid', '—');
+      set('accQuota', '—');
+      return;
+    }
+    var acc = state.account || '';
+    set('accName', acc || '已登录');
+    set('accSub', '阿里云账号');
+    set('accUid', acc || '未获取');
+    set('accAva', (acc.replace(/\*/g, '').slice(-2) || 'AL'));
+
+    var st = document.getElementById('accState');
+    if(st){
+      st.textContent = state.used === null ? '凭据有效' : '已登录';
+      st.className = 'pill ok';
+    }
+    set('accQuota', state.used === null
+      ? '尚未获取'
+      : ('剩余 ' + ((1 - state.used) * 100).toFixed(1) + '%'));
   }
 
   function renderUser(){
-    if(!state.loggedIn) return;
-    var acc = state.account || '';
+    // 侧栏底部账号按钮：登录与否都要有正确文案
+    var btn = document.getElementById('userBtn');
     var name = document.getElementById('userName');
     var ava = document.getElementById('userAva');
     var sub = document.getElementById('userSub');
-    if(acc){
-      name.textContent = acc;
-      // 用 UID 末两位做头像文字，避免出现空白
-      var tail = acc.replace(/\*/g, '').slice(-2);
-      ava.textContent = tail || 'AL';
-      sub.textContent = '阿里云账号';
+    if(!btn) return;
+
+    if(state.loggedIn){
+      var acc = state.account || '';
+      btn.classList.remove('off');
+      name.textContent = acc || '已登录';
+      ava.textContent = (acc.replace(/\*/g, '').slice(-2) || 'AL');
+      sub.textContent = '阿里云账号 · 管理';
     }else{
-      name.textContent = '已登录';
-      ava.textContent = 'AL';
-      sub.textContent = '阿里云账号';
+      btn.classList.add('off');
+      name.textContent = '未登录';
+      ava.textContent = '—';
+      sub.textContent = '点击去登录';
     }
   }
 
   function renderRing(){
     var el = document.getElementById('remainPct');
     if(state.used === null){
-      // 没有数据就把旧值擦掉，别让退出登录后还残留上一次的数字
+      // 没有数据就把旧值擦掉，别让注销后还残留上一次的数字
       el.textContent = '—';
       el.style.color = 'var(--ink3)';
       var f0 = document.getElementById('ringFg');
@@ -688,27 +917,33 @@ input{font-family:inherit;font-size:16px}
 
   function doLogin(){
     var btn = document.getElementById('btnLogin');
+    var old = btn.textContent;
     btn.classList.add('loading');
     btn.textContent = '等待浏览器授权…';
+    state.gateWarn = '';
+    renderGate();
     call('login', 320000).then(function(p){
       applyPayload(p);
       state.loggedIn = true;
+      state.gateWarn = '';
       refreshAll();
     }).catch(function(e){
       if(e.message === 'NO_BRIDGE'){
-        showBannerErr('请在桌面客户端里登录');
+        state.gateWarn = '浏览器模式下无法登录，请在桌面客户端里使用';
       }else{
-        alert('登录失败：' + e.message);
+        state.gateWarn = '登录失败：' + e.message;
       }
       renderGate();
     }).then(function(){
       btn.classList.remove('loading');
-      btn.textContent = '使用阿里云账号登录';
+      btn.textContent = old;
     });
   }
 
   function doLogout(){
-    if(!confirm('退出后需要重新登录才能查看额度，确定吗？')) return;
+    if(!confirm('注销会清除本机登录凭据并撤销授权，所有功能页都需要重新登录。确定吗？')) return;
+    var btn = document.getElementById('btnLogout');
+    if(btn){ btn.classList.add('loading'); btn.disabled = true; }
     call('logout', 20000).then(function(){
       state.loggedIn = false;
       state.used = null;
@@ -717,17 +952,64 @@ input{font-family:inherit;font-size:16px}
       state.reset = null;
       state.account = '';
       state.updatedAt = null;
+      state.gateWarn = '';
       try{ localStorage.removeItem(KEY); }catch(e){}
       refreshAll();
     }).catch(function(e){
-      alert('退出失败：' + e.message);
+      alert('注销失败：' + e.message);
+    }).then(function(){
+      if(btn){ btn.classList.remove('loading'); btn.disabled = false; }
     });
   }
 
   function bind(){
+    // 导航
+    var navs = document.querySelectorAll('[data-page]');
+    for(var i = 0; i < navs.length; i++){
+      (function(el){
+        el.addEventListener('click', function(){
+          goPage(el.getAttribute('data-page'));
+        });
+      })(navs[i]);
+    }
+
+    // 侧栏底部账号按钮 → 账号管理页
+    document.getElementById('userBtn').addEventListener('click', function(){
+      goPage('account');
+    });
+
+    // Token 页未登录引导 → 账号管理页
+    document.getElementById('btnGoAccount').addEventListener('click', function(){
+      goPage('account');
+    });
+
     document.getElementById('btnLogin').addEventListener('click', doLogin);
     document.getElementById('btnRefresh').addEventListener('click', doRefresh);
     document.getElementById('btnLogout').addEventListener('click', doLogout);
+
+    // 账号页的「刷新状态」：复用额度拉取，但按钮文案独立
+    document.getElementById('btnRefreshAcc').addEventListener('click', function(){
+      var btn = this;
+      var icon = document.getElementById('accRefreshIcon');
+      var txt = document.getElementById('accRefreshText');
+      btn.classList.add('loading');
+      if(icon) icon.classList.add('spin');
+      if(txt) txt.textContent = '刷新中';
+      call('refresh', 45000).then(function(p){
+        applyPayload(p);
+        if(!p.needLogin) state.loggedIn = true;
+        refreshAll();
+      }).catch(function(e){
+        state.gateWarn = e.message === 'NO_BRIDGE'
+          ? '浏览器模式下无法刷新，请在桌面客户端里使用'
+          : e.message;
+        renderGate();
+      }).then(function(){
+        btn.classList.remove('loading');
+        if(icon) icon.classList.remove('spin');
+        if(txt) txt.textContent = '刷新状态';
+      });
+    });
 
     document.getElementById('btnExport').addEventListener('click', function(){
       var data = {
@@ -756,10 +1038,18 @@ input{font-family:inherit;font-size:16px}
   function boot(){
     // 先用缓存把界面点亮，避免白屏闪烁
     cacheLoad();
+
+    // 恢复上次停留的页面；未登录时一律回 Token 页，避免直接落在空账号页
+    var want = 'token';
+    try{ want = sessionStorage.getItem(PAGE_KEY) || 'token'; }catch(e){}
+    goPage(want);
+
     refreshAll();
 
     call('status', 10000).then(function(p){
       state.loggedIn = !!p.loggedIn;
+      // 登录态变了就把页面拉回 Token，避免停在已经空掉的账号页
+      if(!p.loggedIn && curPage === 'account') goPage('token');
       if(p.loggedIn){
         applyPayload(p);
         if(typeof p.usedPct !== 'number'){
@@ -781,6 +1071,7 @@ input{font-family:inherit;font-size:16px}
       // 在浏览器里打开（没有桥）：保留缓存数字，但标记为未登录
       if(e.message === 'NO_BRIDGE'){
         state.loggedIn = false;
+        state.gateWarn = '';
         refreshAll();
       }
     });
