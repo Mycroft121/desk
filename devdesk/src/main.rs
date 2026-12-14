@@ -97,8 +97,58 @@ const PROBE_JS: &str = r#"
         out.used   = u ? u.textContent : null;
         out.reset  = d ? d.textContent : null;
         try { out.ls = localStorage.length + ' keys'; } catch(e) { out.ls = 'ERR:' + e.name; }
-        try { out.allKeys = Object.keys(document.getElementById('wall') ? {} : {}); } catch(e){}
+        // 页面结构自检：确认两个页面容器和关键入口都在
+        out.pages = [];
+        var ps = document.querySelectorAll('.page');
+        for (var i = 0; i < ps.length; i++) {
+            out.pages.push(ps[i].id + ':' + (ps[i].classList.contains('on') ? 'on' : 'off'));
+        }
+        out.hasNavAccount = !!document.getElementById('navAccount');
+        out.hasUserBtn = !!document.getElementById('userBtn');
+        out.hasBtnLogout = !!document.getElementById('btnLogout');
+        out.logoutLabel = (function(){
+            var b = document.getElementById('btnLogout');
+            return b ? b.textContent.trim() : null;
+        })();
         return JSON.stringify(out);
+    })()
+"#;
+
+/// 自检脚本：真实走一遍点击，验证导航和按钮是否真的响应。
+/// 只在设置了 DEVDESK_SELFTEST=1 时执行，正常使用不会跑。
+const SELFTEST_JS: &str = r#"
+    (function(){
+        var log = [];
+        var errs = [];
+        window.addEventListener('error', function(e){ errs.push(e.message); });
+        function snap(tag){
+            var t = document.getElementById('page-token');
+            var a = document.getElementById('page-account');
+            log.push(tag + ' => token:' + (t ? t.className : 'X')
+                         + ' account:' + (a ? a.className : 'X'));
+        }
+        snap('初始');
+
+        var na = document.getElementById('navAccount');
+        if (!na) { return 'FAIL: 没有 navAccount'; }
+        na.click();
+        snap('点侧栏账号管理');
+
+        var nb = document.getElementById('navToken');
+        if (nb) { nb.click(); snap('点回Token余额'); }
+
+        var ub = document.getElementById('userBtn');
+        if (ub) { ub.click(); snap('点底部账号按钮'); }
+
+        var lo = document.getElementById('btnLogout');
+        var loText = lo ? lo.textContent.trim() : 'X';
+
+        return JSON.stringify({
+            steps: log,
+            errs: errs,
+            logoutText: loText,
+            stillOnAccount: (document.getElementById('page-account') || {}).className
+        });
     })()
 "#;
 
@@ -324,6 +374,21 @@ fn do_probe(hwnd: HWND) {
                     Ok(()) => log("[probe] ExecuteScript 已投递"),
                     Err(e) => log(&format!("[probe] ExecuteScript 失败: {:?}", e)),
                 }
+            }
+
+            // 自检模式：真实点一遍导航按钮，把结果写进日志
+            if std::env::var("DEVDESK_SELFTEST").as_deref() == Ok("1") {
+                let js2 = HSTRING::from(SELFTEST_JS);
+                let h2 = webview2_com::ExecuteScriptCompletedHandler::create(Box::new(
+                    |_hr, result: String| {
+                        log(&format!("[selftest] {}", result));
+                        Ok(())
+                    },
+                ));
+                unsafe {
+                    let _ = core.ExecuteScript(&js2, &h2);
+                }
+                std::mem::forget(h2);
             }
         } else {
             log("[probe] 无 core");

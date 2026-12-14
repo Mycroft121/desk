@@ -103,6 +103,16 @@ Token 余额 环形进度（剩余百分比）+ 已用百分比 + 额度明细 +
      set DEVDESK_WEBVIEW_ARGS=--no-sandbox
      set DEVDESK_WEBVIEW_ARGS=            （设为空 = 不加任何参数）
 
+6) 界面看起来是旧版本（点了新功能没反应）
+   先确认窗口是从最新的 exe 启动的 —— 更新程序后要把旧的窗口关掉再开。
+   程序启动时会把界面写到 %LOCALAPPDATA%\DevDesk\www\index.html，
+   可以看这个文件的时间戳判断当前跑的是哪一版。
+
+   想确认界面本身是否正常，用自检模式启动，它会在日志里真实点一遍导航：
+     set DEVDESK_SELFTEST=1
+     研发效能台.exe
+   然后看 devdesk.log 里的 [selftest] 行。
+
 
 卸载
 ----

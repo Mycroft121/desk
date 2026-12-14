@@ -111,11 +111,40 @@ const root = 'D:/code/mys-desk/devdesk';
 const rel = path.join(root, 'release');
 const folder = '研发效能台';
 
+// 打包前先把构建产物同步到 release/。
+// 之前这里直接读 release/devdesk.exe，而那个文件没人更新，
+// 导致「明明重新编译了，包里还是旧版本」——踩过一次，别再踩。
+const buildExe = path.join(root, 'target', 'release', 'devdesk.exe');
+const buildDll = path.join(root, 'vendor', 'WebView2Loader.dll');
+
+for (const [src, dst] of [
+  [buildExe, path.join(rel, 'devdesk.exe')],
+  [buildDll, path.join(rel, 'WebView2Loader.dll')],
+]) {
+  if (!fs.existsSync(src)) {
+    console.error('缺少构建产物:', src, '（先运行 cargo build --release）');
+    process.exit(1);
+  }
+  fs.mkdirSync(rel, { recursive: true });
+  fs.copyFileSync(src, dst);
+  const sz = fs.statSync(dst).size;
+  const mt = fs.statSync(dst).mtime.toISOString();
+  console.log('同步:', path.basename(dst), sz, 'bytes', mt);
+}
+
 const entries = [
   { src: path.join(rel, 'devdesk.exe'), name: `${folder}/研发效能台.exe` },
   { src: path.join(rel, 'WebView2Loader.dll'), name: `${folder}/WebView2Loader.dll` },
   { src: path.join(root, '说明.txt'), name: `${folder}/说明.txt` },
 ];
+
+// 版本号直接读 Cargo.toml，避免手写数字和实际版本脱节
+let ver = '0.0.0';
+try {
+  const cargo = fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8');
+  const m = cargo.match(/^\s*version\s*=\s*"([^"]+)"/m);
+  if (m) ver = m[1];
+} catch (e) {}
 
 for (const e of entries) {
   if (!fs.existsSync(e.src)) {
@@ -124,7 +153,7 @@ for (const e of entries) {
   }
 }
 
-const out = path.join(rel, '研发效能台-v0.3.0.zip');
+const out = path.join(rel, `研发效能台-v${ver}.zip`);
 if (fs.existsSync(out)) fs.unlinkSync(out);
 
 const size = makeZip(out, entries);
