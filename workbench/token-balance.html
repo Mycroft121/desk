@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>工作台 · Token 余额</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#111827; --ink2:#6b7280; --ink3:#9ca3af;
+  --line:#e5e7eb; --line2:#f1f3f6;
+  --blue:#2563eb; --blue2:#3b82f6; --blueSoft:#eff4ff;
+  --green:#059669; --amber:#d97706; --red:#dc2626;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input{font-family:inherit;font-size:16px}
+.wrap{display:flex;min-height:100vh}
+
+/* 左侧分类 */
+.side{
+  width:230px;flex:0 0 230px;background:var(--card);border-right:1px solid var(--line);
+  padding:20px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
+}
+.brand{display:flex;align-items:center;gap:9px;padding:0 8px 18px}
+.bico{width:30px;height:30px;border-radius:9px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex:0 0 30px}
+.btit{font-size:14.5px;font-weight:600}
+.bsub{font-size:11px;color:var(--ink3);margin-top:-4px}
+.nlab{font-size:11px;color:var(--ink3);padding:8px 10px 6px;letter-spacing:.5px}
+.nitem{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:44px;
+  padding:0 10px;border-radius:10px;font-size:13.5px;color:var(--ink2);
+  text-align:left;transition:background .15s,color .15s;
+}
+.nitem:hover{background:var(--line2)}
+.nitem.on{background:var(--blueSoft);color:var(--blue);font-weight:600}
+.nitem.on svg{stroke:var(--blue)}
+.nitem svg{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:var(--ink2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nitem.off{opacity:.4;cursor:not-allowed}
+.ntag{margin-left:auto;font-size:10px;color:var(--ink3);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+.sfoot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:2px}
+
+/* 右侧 */
+.main{flex:1;min-width:0;padding:24px 28px 48px}
+.head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{margin:0;font-size:21px;font-weight:600;letter-spacing:-.2px}
+.head p{margin:3px 0 0;font-size:12.5px;color:var(--ink2)}
+.hact{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stamp{font-size:12px;color:var(--ink3)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:38px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:500;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);transition:background .15s;
+}
+.btn:hover{background:var(--line2)}
+.btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn-pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-pri:hover{background:#1d4ed8}
+
+/* 状态条 */
+.banner{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px 16px;margin-bottom:14px;display:flex;align-items:center;gap:9px;font-size:13px;
+}
+.banner.ok{border-color:#a7f3d0;background:#ecfdf5}
+.banner.warn{border-color:#fcd34d;background:#fffbeb}
+.banner.hot{border-color:#fecaca;background:#fef2f2}
+.banner svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.banner.ok svg{stroke:var(--green)}
+.banner.warn svg{stroke:var(--amber)}
+.banner.hot svg{stroke:var(--red)}
+.banner b{font-weight:600}
+.banner .sp{margin-left:auto;color:var(--ink2);font-size:12.5px}
+
+/* 主卡 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px}
+.gauge{display:flex;align-items:center;gap:40px;flex-wrap:wrap;justify-content:center}
+.ring{position:relative;width:196px;height:196px;flex:0 0 196px}
+.ring svg{transform:rotate(-90deg);display:block}
+.ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ringc .big{font-size:38px;font-weight:600;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1.1}
+.ringc .big span{font-size:19px;font-weight:500;letter-spacing:0;margin-left:1px}
+.ringc .cap{font-size:11.5px;color:var(--ink3);margin-top:2px}
+
+.side-info{flex:1;min-width:230px;max-width:340px;display:flex;flex-direction:column;gap:16px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--line2)}
+.row:last-child{border-bottom:0;padding-bottom:0}
+.row .k{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.row .k svg{width:14px;height:14px;fill:none;stroke:var(--ink3);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.row .v small{font-size:11.5px;font-weight:400;color:var(--ink3);margin-left:3px}
+.bar{height:8px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink3);margin-top:7px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend b{width:7px;height:7px;border-radius:2px;display:inline-block}
+
+.edit{display:flex;gap:8px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.edit input{
+  flex:1;min-width:150px;height:38px;padding:0 12px;border:1px solid var(--line);
+  border-radius:9px;background:#fff;color:var(--ink);outline:none;
+}
+.edit input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.tip{font-size:11.5px;color:var(--ink3);margin-top:10px;line-height:1.7}
+
+/* 底部 Tab（移动端） */
+.tabbar{display:none}
+
+@media (max-width:768px){
+  .wrap{display:block}
+  .side{display:none}
+  .main{padding:16px 14px calc(72px + env(safe-area-inset-bottom))}
+  .head h1{font-size:19px}
+  .hact{width:100%;margin-left:0}
+  .card{padding:20px 16px}
+  .gauge{gap:24px}
+  .ring{width:172px;height:172px;flex:0 0 172px}
+  .ringc .big{font-size:33px}
+  .side-info{max-width:none;width:100%}
+  .edit input{min-width:100%}
+  .edit .btn{width:100%}
+  .tabbar{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:var(--card);border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:10.5px;color:var(--ink3);min-height:44px;justify-content:center}
+  .tab.on{color:var(--blue)}
+  .tab svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <aside class="side">
+    <div class="brand">
+      <div class="bico">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 4-6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="btit">研发工作台</div>
+        <div class="bsub">DevDesk</div>
+      </div>
+    </div>
+
+    <div class="nlab">核心</div>
+    <button class="nitem on">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      Token 余额
+    </button>
+
+    <div class="nlab">即将上线</div>
+    <button class="nitem off" disabled>
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+      Jenkins 构建
+      <span class="ntag">待建</span>
+    </button>
+    <button class="nitem off" disabled>
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8v4l2 2"/></svg>
+      AI 分析
+      <span class="ntag">待建</span>
+    </button>
+
+    <div class="sfoot">
+      <button class="nitem" id="btnExport">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        导出备份
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>Token 余额</h1>
+        <p>千问 Token Plan 月度额度</p>
+      </div>
+      <div class="hact">
+        <span class="stamp" id="stamp">—</span>
+        <button class="btn" id="btnRefresh">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+          更新数据
+        </button>
+      </div>
+    </div>
+
+    <div class="banner ok" id="banner">
+      <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+      <span id="bannerTxt">额度充足，可放心使用</span>
+      <span class="sp" id="bannerSp"></span>
+    </div>
+
+    <div class="card">
+      <div class="gauge">
+        <div class="ring">
+          <svg width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r="82" fill="none" stroke="#f1f3f6" stroke-width="14"/>
+            <circle id="ringFg" cx="98" cy="98" r="82" fill="none"
+              stroke="#2563eb" stroke-width="14" stroke-linecap="round"
+              stroke-dasharray="515.2" stroke-dashoffset="515.2"
+              style="transition:stroke-dashoffset .7s ease,stroke .3s"/>
+          </svg>
+          <div class="ringc">
+            <div class="big"><span id="remainPct">—</span><span>%</span></div>
+            <div class="cap">剩余额度</div>
+          </div>
+        </div>
+
+        <div class="side-info">
+          <div>
+            <div class="row">
+              <span class="k">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                本月已用
+              </span>
+              <span class="v" id="usedPct">—</span>
+            </div>
+            <div class="bar"><i id="usedBar" style="width:0;background:var(--blue)"></i></div>
+            <div class="legend">
+              <span><b style="background:var(--blue)"></b>已用</span>
+              <span><b style="background:var(--line2)"></b>剩余</span>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="k">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+              重置时间
+            </span>
+            <span class="v" id="resetDate">—</span>
+          </div>
+
+          <div class="row">
+            <span class="k">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+              距重置
+            </span>
+            <span class="v" id="daysLeft">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="edit">
+        <input id="inputPct" type="number" min="0" max="100" step="0.1"
+               placeholder="输入本月已用百分比，如 21.9">
+        <button class="btn btn-pri" id="btnSave">保存</button>
+      </div>
+      <div class="tip">
+        数据来源：本机终端执行 <code>bl usage token-plan --output json</code> 后，把 <code>per1MonthPercentage</code> 乘以 100 填入。
+        阿里云额度接口仅接受 AccessKey 签名，不能在网页里直接调用，所以采用手动更新，避免密钥泄露。
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="tabbar">
+  <button class="tab on">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Token
+  </button>
+  <button class="tab" disabled style="opacity:.45">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8"/></svg>
+    Jenkins
+  </button>
+  <button class="tab" disabled style="opacity:.45">
+    <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+    AI
+  </button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'wb_devdesk_token_v1';
+  var CIRC = 2 * Math.PI * 82;
+
+  var state = { used: null, reset: null, updatedAt: null };
+
+  /* ---------- 数据层 ---------- */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return seed();
+      var d = JSON.parse(raw);
+      if(typeof d.used !== 'number' || !d.reset) return seed();
+      state = d;
+    }catch(e){
+      seed();
+    }
+  }
+
+  function seed(){
+    state = { used: 0.21893093986666665, reset: 1798819200000, updatedAt: Date.now() };
+    save();
+  }
+
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  /* ---------- 计算层 ---------- */
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+  function fmtDate(ts){
+    var d = new Date(ts);
+    var y = d.getFullYear();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+  }
+
+  function fmtStamp(ts){
+    if(!ts) return '—';
+    var d = new Date(ts);
+    var p = function(n){ return n < 10 ? '0' + n : n; };
+    return '更新于 ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function daysBetween(a, b){
+    var ms = new Date(b).setHours(0,0,0,0) - new Date(a).setHours(0,0,0,0);
+    return Math.round(ms / 86400000);
+  }
+
+  /* ---------- 渲染层 ---------- */
+  function renderRing(){
+    var used = clamp(state.used, 0, 1);
+    var remainPct = (1 - used) * 100;
+    var fg = document.getElementById('ringFg');
+    var color = remainPct <= 20 ? '#dc2626' : (remainPct <= 40 ? '#d97706' : '#2563eb');
+    fg.setAttribute('stroke', color);
+    fg.setAttribute('stroke-dasharray', CIRC.toFixed(1));
+    fg.setAttribute('stroke-dashoffset', (CIRC * used).toFixed(1));
+    document.getElementById('remainPct').textContent = remainPct.toFixed(1);
+    document.getElementById('remainPct').style.color = color;
+  }
+
+  function renderUsed(){
+    var used = clamp(state.used, 0, 1);
+    var pct = used * 100;
+    document.getElementById('usedPct').textContent = pct.toFixed(1) + '%';
+    var bar = document.getElementById('usedBar');
+    bar.style.width = pct.toFixed(1) + '%';
+    bar.style.background = pct >= 80 ? '#dc2626' : (pct >= 60 ? '#d97706' : '#2563eb');
+  }
+
+  function renderReset(){
+    document.getElementById('resetDate').textContent = fmtDate(state.reset);
+    var left = daysBetween(Date.now(), state.reset);
+    var el = document.getElementById('daysLeft');
+    if(left > 0){
+      el.innerHTML = left + '<small>天</small>';
+    }else if(left === 0){
+      el.innerHTML = '今天<small>重置</small>';
+    }else{
+      el.innerHTML = '已重置';
+    }
+  }
+
+  function renderBanner(){
+    var used = clamp(state.used, 0, 1);
+    var remain = (1 - used) * 100;
+    var b = document.getElementById('banner');
+    var txt = document.getElementById('bannerTxt');
+    var sp = document.getElementById('bannerSp');
+    b.className = 'banner ' + (remain <= 20 ? 'hot' : (remain <= 40 ? 'warn' : 'ok'));
+    if(remain <= 20){
+      txt.innerHTML = '<b>额度告急</b>，仅剩 ' + remain.toFixed(1) + '%，请控制用量或升级套餐';
+    }else if(remain <= 40){
+      txt.innerHTML = '<b>已用六成以上</b>，剩余 ' + remain.toFixed(1) + '%';
+    }else{
+      txt.innerHTML = '<b>额度充足</b>，剩余 ' + remain.toFixed(1) + '%';
+    }
+    var left = daysBetween(Date.now(), state.reset);
+    sp.textContent = left > 0 ? ('距重置 ' + left + ' 天') : '本周期已结束';
+  }
+
+  function renderStamp(){
+    document.getElementById('stamp').textContent = fmtStamp(state.updatedAt);
+  }
+
+  function refreshAll(){
+    renderBanner();
+    renderRing();
+    renderUsed();
+    renderReset();
+    renderStamp();
+  }
+
+  /* ---------- 事件层 ---------- */
+  function bind(){
+    document.getElementById('btnSave').addEventListener('click', function(){
+      var inp = document.getElementById('inputPct');
+      var v = parseFloat(inp.value);
+      if(isNaN(v) || v < 0 || v > 100){
+        inp.focus();
+        inp.style.borderColor = '#dc2626';
+        setTimeout(function(){ inp.style.borderColor = ''; }, 1200);
+        return;
+      }
+      state.used = v / 100;
+      state.updatedAt = Date.now();
+      save();
+      inp.value = '';
+      refreshAll();
+    });
+
+    document.getElementById('inputPct').addEventListener('keydown', function(e){
+      if(e.key === 'Enter') document.getElementById('btnSave').click();
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', function(){
+      var inp = document.getElementById('inputPct');
+      inp.scrollIntoView({behavior:'smooth', block:'center'});
+      inp.focus();
+    });
+
+    document.getElementById('btnExport').addEventListener('click', function(){
+      var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'token-余额-' + fmtDate(Date.now()) + '.json';
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot(){
+    load();
+    bind();
+    refreshAll();
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', boot);
+  }else{
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# ---- 构建产物 ----
+devdesk/target/
+devdesk/release/
+*.exe
+*.zip
+
+# ---- 凭据与私有数据（重要：切勿提交）----
+bl_login.log
+summary.json
+*.log
+*.token
+*.key
+*.pem
+.env
+.env.*
+
+# ---- 工作台项目数据 ----
+.workbuddy/
+
+# ---- 编辑器与系统 ----
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# ---- 临时文件 ----
+*.tmp
+*.bak
