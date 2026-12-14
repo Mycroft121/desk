@@ -67,7 +67,7 @@ fn main() {
     };
     // 借用内部函数：通过 console_token 的路径走一遍
     let mut s = session;
-    match auth::console_token(&mut s) {
+    match auth::ensure_console_token(&mut s) {
         Ok(ct) => {
             log(&format!("   STS ok: ak={}... sts_exp={}", 
                 &s.sts.access_key_id[..s.sts.access_key_id.len().min(16)], s.sts.expires_at));

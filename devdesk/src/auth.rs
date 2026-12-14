@@ -55,6 +55,9 @@ pub struct Session {
     pub refresh_token: String,
     pub expires_at: i64,
     pub sts: Sts,
+    /// 控制台令牌。没有 expiresAt 字段，但服务端会主动作废它，
+    /// 因此只能当缓存用：被拒时清掉，重新走 STS + 签名换一个。
+    pub console_token: String,
 }
 
 #[derive(Clone, Default)]
@@ -95,8 +98,9 @@ pub fn load_session() -> Option<Session> {
             security_token: v["sts"]["security_token"].as_str().unwrap_or("").to_string(),
             expires_at: v["sts"]["expires_at"].as_i64().unwrap_or(0),
         },
+        console_token: v["console_token"].as_str().unwrap_or("").to_string(),
     };
-    if s.refresh_token.is_empty() && s.access_token.is_empty() {
+    if s.refresh_token.is_empty() && s.access_token.is_empty() && s.console_token.is_empty() {
         return None;
     }
     Some(s)
@@ -111,6 +115,7 @@ pub fn save_session(s: &Session) -> Result<(), String> {
         "access_token": s.access_token,
         "refresh_token": s.refresh_token,
         "expires_at": s.expires_at,
+        "console_token": s.console_token,
         "sts": {
             "access_key_id": s.sts.access_key_id,
             "access_key_secret": s.sts.access_key_secret,
@@ -128,6 +133,112 @@ pub fn clear_session() {
 
 pub fn is_logged_in() -> bool {
     load_session().is_some()
+}
+
+// ───────────────────────── 复用 bl CLI 的登录态 ─────────────────────────
+
+/// 阿里云官方命令行工具 bl 把凭据存在 ~/.bailian/ 下。
+/// 本程序用的是同一个 OAuth 客户端 ID，所以控制台令牌可以直接拿来用 ——
+/// 用户如果已经在终端里 `bl auth login --oauth` 过，就不用再授权一次。
+///
+/// 注意：控制台令牌**会被服务端作废**（实测返回 BailianGateway.Login.NotLogined），
+/// 不是永久有效。所以接管前必须验证，不能直接信任。
+pub fn import_from_bl_cli() -> Option<Session> {
+    let home = std::env::var("USERPROFILE")
+        .or_else(|_| std::env::var("HOME"))
+        .ok()?;
+    let dir = format!("{}/.bailian/oauth", home.replace('\\', "/"));
+
+    let rd = std::fs::read_dir(&dir).ok()?;
+    for entry in rd.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let Ok(raw) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            continue;
+        };
+
+        // consoleTokens 是个 map，键是 region/site 组合，值里有 token
+        let mut console_token = String::new();
+        if let Some(map) = v["session"]["consoleTokens"].as_object() {
+            for (_, item) in map {
+                if let Some(t) = item["token"].as_str() {
+                    if !t.is_empty() {
+                        console_token = t.to_string();
+                        break;
+                    }
+                }
+            }
+        }
+        if console_token.is_empty() {
+            continue;
+        }
+
+        let st = &v["session"]["sts"];
+        let s = Session {
+            access_token: v["session"]["accessToken"].as_str().unwrap_or("").to_string(),
+            refresh_token: v["session"]["refreshToken"].as_str().unwrap_or("").to_string(),
+            expires_at: v["session"]["accessTokenExpiresAt"].as_i64().unwrap_or(0),
+            // STS 必须一起带过来：控制台令牌会被服务端作废，
+            // 没有 STS 就没法重新换一个，只能让用户重新授权。
+            sts: Sts {
+                access_key_id: st["accessKeyId"].as_str().unwrap_or("").to_string(),
+                access_key_secret: st["accessKeySecret"].as_str().unwrap_or("").to_string(),
+                security_token: st["securityToken"].as_str().unwrap_or("").to_string(),
+                expires_at: st["expiresAt"].as_i64().unwrap_or(0),
+            },
+            console_token,
+        };
+        return Some(s);
+    }
+    None
+}
+
+/// 启动时调用：本地没有凭据，但 bl CLI 有，就静默接管。
+/// 这样「装过 bl 并登录过」的用户打开就能直接用。
+///
+/// 注意：不要无条件写进本地。bl 的凭据可能已经被服务端作废
+/// （比如 refreshPending 状态、或换过账号），直接接管会让界面
+/// 一度显示"已登录"再报错。这里先真查一次额度，能查到才接管。
+pub fn try_adopt_bl_cli(trace: impl Fn(&str)) -> bool {
+    if load_session().is_some() {
+        return false;
+    }
+    let Some(mut s) = import_from_bl_cli() else {
+        return false;
+    };
+
+    // 先验证：拿它的控制台令牌真查一次。失效就换，换不出来就放弃。
+    let token = match ensure_console_token(&mut s) {
+        Ok(t) => t,
+        Err(e) => {
+            trace(&format!("[adopt] bl 凭据不可用，放弃接管: {}", e));
+            return false;
+        }
+    };
+    if usage_with(&token).is_err() {
+        // 令牌作废了，尝试用 STS 重新换一个
+        s.console_token.clear();
+        match ensure_console_token(&mut s) {
+            Ok(t2) if usage_with(&t2).is_ok() => {
+                trace("[adopt] 旧令牌失效，已用 STS 换新后接管");
+            }
+            _ => {
+                trace("[adopt] bl 凭据已失效，放弃接管");
+                return false;
+            }
+        }
+    }
+
+    let ok = save_session(&s).is_ok();
+    if ok {
+        trace("[adopt] 已接管 bl CLI 的登录态（已验证可用）");
+    }
+    ok
 }
 
 // ───────────────────────── 编码工具 ─────────────────────────
@@ -393,6 +504,7 @@ fn session_from_token_json(v: &serde_json::Value) -> Session {
         refresh_token: v["refresh_token"].as_str().unwrap_or("").to_string(),
         expires_at: now_ms() + expires_in * 1000,
         sts: Sts::default(),
+        console_token: String::new(),
     }
 }
 
@@ -689,9 +801,24 @@ fn console_call(token: &str, api: &str) -> Result<serde_json::Value, String> {
 fn query_usage(token: &str) -> Result<(f64, f64, f64, i64), String> {
     let v = console_call(token, USAGE_API)?;
 
+    // 网关层失败：{"code":"200","data":{"success":false,"errorCode":"...NotLogined"}}
+    // 这种响应里根本没有 DataV2，必须先单独判断，否则会被误报成「没开通 Token Plan」。
+    if v["data"]["success"].as_bool() == Some(false) {
+        let code = v["data"]["errorCode"].as_str().unwrap_or("");
+        let msg = v["data"]["errorMsg"].as_str().unwrap_or("");
+        let text = if msg.is_empty() { code } else { msg };
+        if is_auth_error(text) {
+            return Err(auth_err(text));
+        }
+        return Err(format!("控制台接口返回失败：{}", text));
+    }
+
     let d = &v["data"]["DataV2"]["data"];
     if d["success"].as_bool() == Some(false) {
         let m = d["data"]["msg"].as_str().unwrap_or("接口返回失败");
+        if is_auth_error(m) {
+            return Err(auth_err(m));
+        }
         return Err(m.to_string());
     }
     let data = &d["data"];
@@ -706,6 +833,34 @@ fn query_usage(token: &str) -> Result<(f64, f64, f64, i64), String> {
         data["per1MonthTotalCredits"].as_f64().unwrap_or(0.0),
         data["per1MonthResetTime"].as_i64().unwrap_or(0),
     ))
+}
+
+/// 鉴权类错误的统一前缀。上层看到这个前缀就知道该把人踢回登录页，
+/// 而不是弹一个让人摸不着头脑的报错。
+pub const AUTH_PREFIX: &str = "AUTH:";
+
+pub fn auth_err(msg: &str) -> String {
+    format!("{}{}", AUTH_PREFIX, msg)
+}
+
+pub fn is_auth_error(s: &str) -> bool {
+    // 已经带了前缀的直接认
+    if s.starts_with(AUTH_PREFIX) {
+        return true;
+    }
+    let l = s.to_ascii_lowercase();
+    l.contains("notlogined")
+        || l.contains("not_logined")
+        || l.contains("not logged in")
+        || l.contains("invalid refreshtoken")
+        || l.contains("invalid_grant")
+        || l.contains("unauthorized")
+        || l.contains("invalid token")
+}
+
+/// 去掉鉴权错误前缀，给用户看的文案
+pub fn strip_auth_prefix(s: &str) -> String {
+    s.strip_prefix(AUTH_PREFIX).unwrap_or(s).to_string()
 }
 
 fn query_account(token: &str) -> Option<String> {
@@ -739,11 +894,22 @@ fn ensure_sts(s: &mut Session) -> Result<(), String> {
     Ok(())
 }
 
-/// 拿到可用的 console token。会自动续期。
-pub fn console_token(s: &mut Session) -> Result<String, String> {
+/// 拿到可用的控制台令牌。
+///
+/// 优先用缓存。控制台令牌没有 expiresAt 字段，但**服务端会主动作废它**，
+/// 所以缓存只是"少一次请求"，不是"永久凭据"。被拒时由调用方清掉重换。
+/// 重新换取要走「access_token → STS → 签名」这条完整链路。
+pub fn ensure_console_token(s: &mut Session) -> Result<String, String> {
+    // 1. 有缓存就直接用，先拿它试一次
+    if !s.console_token.is_empty() {
+        return Ok(s.console_token.clone());
+    }
+
+    // 2. 没有缓存：需要 access_token
     if s.access_token.is_empty() {
         return Err("未登录".into());
     }
+
     // access_token 快过期就先刷
     if s.expires_at > 0 && s.expires_at <= now_ms() + 60_000 && !s.refresh_token.is_empty() {
         let fresh = refresh_session(s)?;
@@ -753,17 +919,53 @@ pub fn console_token(s: &mut Session) -> Result<String, String> {
         s.sts = Sts::default();
         let _ = save_session(s);
     }
+
     ensure_sts(s)?;
+    let token = generate_cli_token(&s.sts)?;
+    s.console_token = token.clone();
     let _ = save_session(s);
-    generate_cli_token(&s.sts)
+    Ok(token)
 }
 
-/// 完整取数：登录态 → 额度
+/// 完整取数：登录态 → 额度。
+///
+/// 注意：控制台令牌虽然没有 expiresAt 字段，但**服务端会主动作废它**
+/// （实测返回 BailianGateway.Login.NotLogined）。所以不能当作永久凭据，
+/// 被拒时要用 STS 重新换一个；换不出来说明整份登录态都废了，必须重新授权。
 pub fn fetch_usage() -> Result<Usage, String> {
-    let mut s = load_session().ok_or_else(|| "未登录".to_string())?;
-    let token = console_token(&mut s)?;
-    let (pct, used, total, reset) = query_usage(&token)?;
-    let account = query_account(&token).unwrap_or_default();
+    let mut s = load_session().ok_or_else(|| auth_err("未登录"))?;
+    let token = ensure_console_token(&mut s)?;
+
+    match usage_with(&token) {
+        Ok(u) => Ok(u),
+        Err(first_err) => {
+            if !is_auth_error(&first_err) {
+                return Err(first_err);
+            }
+            // 缓存的令牌被服务端作废了，清掉重走一次
+            s.console_token.clear();
+            s.sts = Sts::default();
+            let fresh = match ensure_console_token(&mut s) {
+                Ok(t) => t,
+                Err(e) => {
+                    // 换不出来 = 整份登录态失效，让上层清凭据并提示重新登录
+                    return Err(auth_err(&format!("登录已失效，请重新登录（{}）", e)));
+                }
+            };
+            usage_with(&fresh).map_err(|e| {
+                if is_auth_error(&e) {
+                    auth_err("登录已失效，请重新登录")
+                } else {
+                    e
+                }
+            })
+        }
+    }
+}
+
+fn usage_with(token: &str) -> Result<Usage, String> {
+    let (pct, used, total, reset) = query_usage(token)?;
+    let account = query_account(token).unwrap_or_default();
     Ok(Usage {
         used_pct: pct,
         used_credits: used,
@@ -773,6 +975,7 @@ pub fn fetch_usage() -> Result<Usage, String> {
     })
 }
 
+/// 完整取数：登录态 → 额度
 /// 走完整登录流程：开浏览器 → 等回调 → 换 token → 查一次额度。
 ///
 /// `open` 由调用方提供（只有 UI 侧知道怎么唤起浏览器），
@@ -789,19 +992,11 @@ pub fn login_and_fetch(
     trace("[login] 收到授权码");
 
     let mut s = handle.finish(&code)?;
-    let token = console_token(&mut s)?;
+    let token = ensure_console_token(&mut s)?;
     save_session(&s)?;
     trace("[login] 凭据已保存");
 
-    let (pct, used, total, reset) = query_usage(&token)?;
-    let account = query_account(&token).unwrap_or_default();
-    Ok(Usage {
-        used_pct: pct,
-        used_credits: used,
-        total_credits: total,
-        reset_at_ms: reset,
-        account,
-    })
+    usage_with(&token)
 }
 
 // ───────────────────────── 验证用（给 src/bin 下的调试工具）─────────────────────────
@@ -817,6 +1012,18 @@ pub fn debug_query_usage(token: &str) -> Result<Usage, String> {
         reset_at_ms: reset,
         account,
     })
+}
+
+/// 只刷新 token，供修复工具使用（不碰文件、不碰 STS）
+pub fn debug_refresh(refresh_token: &str) -> Result<Session, String> {
+    let stub = Session {
+        access_token: String::new(),
+        refresh_token: refresh_token.to_string(),
+        expires_at: 0,
+        sts: Sts::default(),
+        console_token: String::new(),
+    };
+    refresh_session(&stub)
 }
 
 /// 用固定输入算一遍签名，供 test_sig 与 Node 实现对比

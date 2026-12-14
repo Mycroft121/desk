@@ -7,18 +7,29 @@ mod http;
 mod auth;
 
 fn main() {
-    let home = std::env::var("USERPROFILE").unwrap_or_default();
-    let dir = format!("{}\\{}", home, ".bailian\\oauth");
-
+    // 优先用应用自己的凭据；没有才回退到 bl CLI 的。
+    // 之前只读 bl 的，结果一直拿着早就被作废的旧令牌，报的错完全误导。
     let mut token = String::new();
-    if let Ok(rd) = std::fs::read_dir(&dir) {
-        for e in rd.flatten() {
-            if let Ok(s) = std::fs::read_to_string(e.path()) {
-                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&s) {
-                    if let Some(ct) = v["session"]["consoleTokens"].as_object() {
-                        for (_, val) in ct {
-                            if let Some(t) = val["token"].as_str() {
-                                token = t.to_string();
+    if let Ok(base) = std::env::var("LOCALAPPDATA") {
+        if let Ok(s) = std::fs::read_to_string(format!("{}\\DevDesk\\auth.json", base)) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&s) {
+                token = v["console_token"].as_str().unwrap_or("").to_string();
+            }
+        }
+    }
+    if token.is_empty() {
+        let home = std::env::var("USERPROFILE").unwrap_or_default();
+        let dir = format!("{}\\{}", home, ".bailian\\oauth");
+
+        if let Ok(rd) = std::fs::read_dir(&dir) {
+            for e in rd.flatten() {
+                if let Ok(s) = std::fs::read_to_string(e.path()) {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(&s) {
+                        if let Some(ct) = v["session"]["consoleTokens"].as_object() {
+                            for (_, val) in ct {
+                                if let Some(t) = val["token"].as_str() {
+                                    token = t.to_string();
+                                }
                             }
                         }
                     }

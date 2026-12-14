@@ -123,6 +123,8 @@ input{font-family:inherit;font-size:16px}
 .gate .btn{height:42px;padding:0 26px;font-size:13.5px}
 .gate .foot{margin-top:16px;font-size:11.5px;color:var(--ink3);line-height:1.7}
 .gate .foot code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:11px}
+.gatewarn{margin:-8px 0 18px;padding:9px 12px;border-radius:8px;background:#fef2f2;
+  border:1px solid #fecaca;color:#b91c1c;font-size:12px;line-height:1.6}
 
 /* 账号区 */
 .user{
@@ -252,6 +254,7 @@ input{font-family:inherit;font-size:16px}
         登录后自动读取百炼 Token Plan 的额度使用情况。<br>
         凭据只保存在本机，不会上传到任何地方。
       </p>
+      <div class="gatewarn" id="gateWarn" style="display:none"></div>
       <button class="btn btn-pri" id="btnLogin">
         <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/></svg>
         使用阿里云账号登录
@@ -353,7 +356,8 @@ input{font-family:inherit;font-size:16px}
     totalCredits: null,
     reset: null,         // ms
     account: '',
-    updatedAt: null
+    updatedAt: null,
+    gateWarn: ''        // 登录页上要显示的提示（比如「登录已失效」）
   };
 
   var hasBridge = false;
@@ -430,6 +434,19 @@ input{font-family:inherit;font-size:16px}
   function applyPayload(p){
     if(!p) return;
     if(typeof p.loggedIn === 'boolean') state.loggedIn = p.loggedIn;
+    if(p.needLogin){
+      // 服务端说登录态失效了。清掉本地展示数据，免得留着旧数字误导人。
+      state.loggedIn = false;
+      state.used = null;
+      state.usedCredits = null;
+      state.totalCredits = null;
+      state.reset = null;
+      state.account = '';
+      state.updatedAt = null;
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      state.gateWarn = p.error || '登录已失效，请重新登录';
+      return;
+    }
     if(typeof p.usedPct === 'number'){
       state.used = p.usedPct;
       state.usedCredits = p.usedCredits;
@@ -437,6 +454,7 @@ input{font-family:inherit;font-size:16px}
       state.reset = p.resetAt;
       state.account = p.account || state.account;
       state.updatedAt = p.updatedAt || Date.now();
+      state.gateWarn = '';
       cacheSave();
     }
   }
@@ -491,6 +509,15 @@ input{font-family:inherit;font-size:16px}
       refresh.style.display = 'none';
       logout.style.display = 'none';
       userBox.style.display = 'none';
+      var warn = document.getElementById('gateWarn');
+      if(warn){
+        if(state.gateWarn){
+          warn.textContent = state.gateWarn;
+          warn.style.display = '';
+        }else{
+          warn.style.display = 'none';
+        }
+      }
     }
   }
 
@@ -514,7 +541,16 @@ input{font-family:inherit;font-size:16px}
   }
 
   function renderRing(){
-    if(state.used === null) return;
+    var el = document.getElementById('remainPct');
+    if(state.used === null){
+      // 没有数据就把旧值擦掉，别让退出登录后还残留上一次的数字
+      el.textContent = '—';
+      el.style.color = 'var(--ink3)';
+      var f0 = document.getElementById('ringFg');
+      f0.setAttribute('stroke', 'var(--line2)');
+      f0.setAttribute('stroke-dashoffset', CIRC.toFixed(1));
+      return;
+    }
     var used = clamp(state.used, 0, 1);
     var remainPct = (1 - used) * 100;
     var fg = document.getElementById('ringFg');
@@ -522,13 +558,17 @@ input{font-family:inherit;font-size:16px}
     fg.setAttribute('stroke', color);
     fg.setAttribute('stroke-dasharray', CIRC.toFixed(1));
     fg.setAttribute('stroke-dashoffset', (CIRC * used).toFixed(1));
-    var el = document.getElementById('remainPct');
     el.textContent = remainPct.toFixed(1);
     el.style.color = color;
   }
 
   function renderUsed(){
-    if(state.used === null) return;
+    if(state.used === null){
+      document.getElementById('usedPct').textContent = '—';
+      var b0 = document.getElementById('usedBar');
+      b0.style.width = '0%';
+      return;
+    }
     var used = clamp(state.used, 0, 1);
     var pct = used * 100;
     document.getElementById('usedPct').textContent = pct.toFixed(1) + '%';
@@ -547,7 +587,11 @@ input{font-family:inherit;font-size:16px}
   }
 
   function renderReset(){
-    if(!state.reset){ return; }
+    if(!state.reset){
+      document.getElementById('resetDate').textContent = '—';
+      document.getElementById('daysLeft').innerHTML = '—';
+      return;
+    }
     document.getElementById('resetDate').textContent = fmtDate(state.reset);
     var left = daysBetween(Date.now(), state.reset);
     var el = document.getElementById('daysLeft');
@@ -614,7 +658,7 @@ input{font-family:inherit;font-size:16px}
     setBusy(true, '刷新中');
     call('refresh', 45000).then(function(p){
       applyPayload(p);
-      state.loggedIn = true;
+      if(!p.needLogin) state.loggedIn = true;
       refreshAll();
     }).catch(function(e){
       if(e.message === 'NO_BRIDGE'){
@@ -722,7 +766,13 @@ input{font-family:inherit;font-size:16px}
           // 已登录但没有数据，自动拉一次
           return call('refresh', 45000).then(function(q){
             applyPayload(q);
-            state.loggedIn = true;
+            if(!q.needLogin) state.loggedIn = true;
+            refreshAll();
+          }).catch(function(e){
+            // 拉取失败也要把界面切到正确状态，否则会一直停在旧数字上
+            state.loggedIn = false;
+            state.gateWarn = e && e.message ? e.message : '获取额度失败';
+            refreshAll();
           });
         }
       }

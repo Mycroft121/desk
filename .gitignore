@@ -5,6 +5,10 @@ devdesk/Cargo.lock.bak
 *.exe
 *.zip
 
+# WebView2 加载器是运行必需的分发文件，不是构建产物
+!devdesk/vendor/WebView2Loader.dll
+!devdesk/WebView2Loader.dll
+
 # ---- 截图/临时输出 ----
 out/
 shot.png

@@ -631,16 +631,22 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
 // ───────────────────────────── 入口 ─────────────────────────────
 
 fn main() {
+    log("[boot] main 进入");
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
 
+        log("[boot] 准备 www 资源");
         let www = prepare_www();
+        log("[boot] www 就绪");
         WWW_DIR.with(|d| *d.borrow_mut() = www);
 
         let hmodule = match GetModuleHandleW(PCWSTR::null()) {
             Ok(h) => h,
-            Err(_) => return,
+            Err(_) => {
+                log("[boot] GetModuleHandleW 失败");
+                return;
+            }
         };
         let hinstance = HINSTANCE(hmodule.0);
 
@@ -657,9 +663,11 @@ fn main() {
         };
 
         if RegisterClassExW(&wc) == 0 {
+            log("[boot] RegisterClassExW 失败");
             CoUninitialize();
             return;
         }
+        log("[boot] 窗口类注册成功");
 
         let title = wide(APP_TITLE);
 
@@ -685,12 +693,14 @@ fn main() {
             None,
         ) {
             Ok(h) => h,
-            Err(_) => {
+            Err(e) => {
+                log(&format!("[boot] CreateWindowExW 失败: {}", e));
                 CoUninitialize();
                 return;
             }
         };
 
+        log("[boot] 窗口创建成功");
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = UpdateWindow(hwnd);
 

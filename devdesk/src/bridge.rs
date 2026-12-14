@@ -22,10 +22,12 @@ thread_local! {
     static CORE: RefCell<Option<ICoreWebView2>> = const { RefCell::new(None) };
 }
 
-thread_local! {
-    /// UI 线程的窗口句柄，工作线程 PostMessage 用
-    static HOST: RefCell<isize> = const { RefCell::new(0) };
-}
+/// UI 线程的窗口句柄，工作线程 PostMessage 用。
+///
+/// 注意：这里必须用全局变量，不能用 thread_local —— reply() 是在工作线程里
+/// 被调用的，如果做成 thread_local，工作线程读到的是自己那份初始值 0，
+/// PostMessageW 就永远不会发出去，页面的 promise 会一直挂着。
+static HOST: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
 /// 跨线程结果队列：工作线程往里塞，UI 线程取出来执行 ExecuteScript
 static OUTBOX: std::sync::Mutex<Vec<(String, bool, String)>> = std::sync::Mutex::new(Vec::new());
@@ -35,7 +37,10 @@ pub fn set_core(core: ICoreWebView2) {
 }
 
 pub fn set_host(hwnd: HWND) {
-    HOST.with(|h| *h.borrow_mut() = hwnd.0 as isize);
+    HOST.store(
+        hwnd.0 as isize,
+        std::sync::atomic::Ordering::SeqCst,
+    );
 }
 
 fn eval(js: &str) {
@@ -80,6 +85,10 @@ pub fn flush_outbox() {
         };
         std::mem::take(&mut *g)
     };
+    if items.is_empty() {
+        return;
+    }
+    crate::log(&format!("[flush] 推送 {} 条结果到页面", items.len()));
     for (id, ok, payload) in items {
         push_result(&id, ok, &payload);
     }
@@ -154,7 +163,11 @@ pub fn handle(raw: &str) -> Option<(String, bool, String)> {
     }
 
     let out = match cmd {
-        "status" => (true, status_payload()),
+        "status" => {
+            // 首次进来先看看本机 bl CLI 有没有现成登录态，有就接管
+            auth::try_adopt_bl_cli(crate::log);
+            (true, status_payload())
+        }
 
         "refresh" => match auth::fetch_usage() {
             Ok(u) => {
@@ -172,7 +185,25 @@ pub fn handle(raw: &str) -> Option<(String, bool, String)> {
                 j["loggedIn"] = serde_json::json!(true);
                 (true, j.to_string())
             }
-            Err(e) => (false, serde_json::json!({ "error": e }).to_string()),
+            Err(e) => {
+                // 登录态彻底失效：把本地凭据清掉，页面收到 needLogin 后回登录页。
+                if auth::is_auth_error(&e) {
+                    auth::clear_session();
+                    LAST.with(|c| *c.borrow_mut() = None);
+                    crate::log("[refresh] 登录态失效，已清除本地凭据");
+                    return Some((
+                        id,
+                        true,
+                        serde_json::json!({
+                            "loggedIn": false,
+                            "needLogin": true,
+                            "error": auth::strip_auth_prefix(&e),
+                        })
+                        .to_string(),
+                    ));
+                }
+                (false, serde_json::json!({ "error": e }).to_string())
+            }
         },
 
         "login" => match auth::login_and_fetch(crate::open_url, crate::log) {
@@ -211,17 +242,36 @@ pub fn handle(raw: &str) -> Option<(String, bool, String)> {
 
 /// 在工作线程调用：把结果塞进队列并唤醒 UI 线程
 pub fn reply(id: &str, ok: bool, payload: &str) {
-    {
+    let n = {
         let mut g = match OUTBOX.lock() {
             Ok(g) => g,
             Err(p) => p.into_inner(),
         };
         g.push((id.to_string(), ok, payload.to_string()));
-    }
-    let h = HOST.with(|x| *x.borrow());
+        g.len()
+    };
+    let h = HOST.load(std::sync::atomic::Ordering::SeqCst);
+    crate::log(&format!(
+        "[reply] id={} ok={} len={} host=0x{:x} 待发={}",
+        id,
+        ok,
+        payload.len(),
+        h,
+        n
+    ));
     if h != 0 {
-        unsafe {
-            let _ = PostMessageW(HWND(h as *mut core::ffi::c_void), WM_APP_REPLY, WPARAM(0), LPARAM(0));
+        let posted = unsafe {
+            PostMessageW(
+                HWND(h as *mut core::ffi::c_void),
+                WM_APP_REPLY,
+                WPARAM(0),
+                LPARAM(0),
+            )
+        };
+        if let Err(e) = posted {
+            crate::log(&format!("[reply] PostMessage 失败: {}", e));
         }
+    } else {
+        crate::log("[reply] 没有窗口句柄，结果无人接收");
     }
 }

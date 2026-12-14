@@ -53,7 +53,7 @@ fn main() {
     println!("access_token 长度 {}  refresh_token 长度 {}", s.access_token.len(), s.refresh_token.len());
 
     println!("取 STS + 控制台令牌…");
-    let token = match auth::console_token(&mut s) {
+    let token = match auth::ensure_console_token(&mut s) {
         Ok(t) => t,
         Err(e) => { println!("失败: {}", e); return; }
     };
