@@ -98,11 +98,13 @@ const PROBE_JS: &str = r#"
         out.used   = u ? u.textContent : null;
         out.reset  = d ? d.textContent : null;
         try { out.ls = localStorage.length + ' keys'; } catch(e) { out.ls = 'ERR:' + e.name; }
-        // 页面结构自检：两个页面（Token 余额 / 项目 URL）
-        function vis(id){ var e = document.getElementById(id); return e ? (e.classList.contains('on') ? 'on' : 'off') : 'X'; }
-        out.pageToken = vis('pageToken');
-        out.pageUrl   = vis('pageUrl');
-        out.hasNavUrl = !!document.getElementById('navUrl');
+        // 页面结构自检：三个页面（Token / 项目 URL / 待办）
+        function on(id){ var e = document.getElementById(id); return e ? (e.classList.contains('on') ? 'on' : 'off') : 'X'; }
+        out.pageToken = on('pageToken');
+        out.pageUrl   = on('pageUrl');
+        out.pageTodo  = on('pageTodo');
+        out.hasNavUrl  = !!document.getElementById('navUrl');
+        out.hasNavTodo = !!document.getElementById('navTodo');
         // 账号卡（内嵌在 Token 页）
         function disp(id){ var e = document.getElementById(id); return e ? (e.style.display === 'none' ? 'hidden' : 'show') : 'X'; }
         out.gate    = disp('gate');
@@ -110,12 +112,14 @@ const PROBE_JS: &str = r#"
         out.accCard = disp('accCard');
         out.accName = (document.getElementById('accName') || {}).textContent;
         out.accQuota= (document.getElementById('accQuota')|| {}).textContent;
-        // 项目 URL 页渲染情况
+        // 项目 URL 页
         out.projCount  = document.querySelectorAll('#urlProjects .uitem').length;
         out.cardCount  = document.querySelectorAll('#urlGrid .ucard').length;
         out.svcCount   = document.querySelectorAll('#urlGrid .usvc:not(.add)').length;
         out.tagCount   = document.querySelectorAll('#urlTags .utag').length;
-        out.hasNavAccount = !!document.getElementById('navAccount');
+        // 待办清单页
+        out.todoCount  = document.querySelectorAll('#tdList .tditem').length;
+        out.todoBadge  = (document.getElementById('navTodoCount') || {}).textContent;
         out.hasUserBtn = !!document.getElementById('userBtn');
         out.hasBtnLogout = !!document.getElementById('btnLogout');
         out.logoutLabel = (function(){
@@ -126,7 +130,7 @@ const PROBE_JS: &str = r#"
     })()
 "#;
 
-/// 自检脚本：真实走一遍点击，验证两个页面切换和项目 URL 页渲染。
+/// 自检脚本：真实走一遍点击，验证三个页面切换、项目 URL 页、待办清单。
 /// 只在设置了 DEVDESK_SELFTEST=1 时执行，正常使用不会跑。
 const SELFTEST_JS: &str = r#"
     (function(){
@@ -135,7 +139,7 @@ const SELFTEST_JS: &str = r#"
         window.addEventListener('error', function(e){ errs.push(e.message); });
         function on(id){ var e = document.getElementById(id); return e ? (e.classList.contains('on') ? 'on' : 'off') : 'X'; }
         function snap(tag){
-            log.push(tag + ' => token:' + on('pageToken') + ' url:' + on('pageUrl'));
+            log.push(tag + ' => token:' + on('pageToken') + ' url:' + on('pageUrl') + ' todo:' + on('pageTodo'));
         }
         snap('初始');
 
@@ -144,31 +148,50 @@ const SELFTEST_JS: &str = r#"
         if (!nu) { return 'FAIL: 没有 navUrl'; }
         nu.click();
         snap('点项目URL');
-
         var projCount = document.querySelectorAll('#urlProjects .uitem').length;
         var cardCount = document.querySelectorAll('#urlGrid .ucard').length;
         var svcCount  = document.querySelectorAll('#urlGrid .usvc:not(.add)').length;
         var tagCount  = document.querySelectorAll('#urlTags .utag').length;
 
-        // 搜索过滤：应该能筛掉一部分
         var se = document.getElementById('urlSearch');
-        var beforeSearch = cardCount;
         se.value = '大丰';
         se.dispatchEvent(new Event('input', { bubbles: true }));
         var afterSearch = document.querySelectorAll('#urlGrid .ucard').length;
         se.value = '';
         se.dispatchEvent(new Event('input', { bubbles: true }));
-        var afterClear = document.querySelectorAll('#urlGrid .ucard').length;
 
-        // 打开「新建项目」弹层再关掉，验证交互不报错
-        document.getElementById('btnUrlNew').click();
-        var maskOpen = document.getElementById('urlMask').classList.contains('on');
-        document.getElementById('urlModalCancel').click();
-        var maskClosed = !document.getElementById('urlMask').classList.contains('on');
+        // 切到待办清单
+        var nt = document.getElementById('navTodo');
+        if (!nt) { return 'FAIL: 没有 navTodo'; }
+        nt.click();
+        snap('点待办清单');
+
+        var todoBefore = document.querySelectorAll('#tdList .tditem').length;
+
+        // 加一条：带优先级、标签、日期
+        var ti = document.getElementById('tdInput');
+        ti.value = '自检添加的待办 #测试 @12-31';
+        document.getElementById('btnTdAdd').click();
+        var todoAfterAdd = document.querySelectorAll('#tdList .tditem').length;
+        var addedTxt = (document.querySelector('#tdList .tditem .tdtxt') || {}).textContent;
+
+        // 打勾第一条
+        var firstCheck = document.querySelector('#tdList .tditem .tdcheck');
+        if (firstCheck) firstCheck.click();
+        // 打勾后这条会从「未完成」里消失，所以列表应为 0 条，徽标应为空
+        var openAfterDone = document.querySelectorAll('#tdList .tditem').length;
+        var badgeAfterDone = (document.getElementById('navTodoCount') || {}).textContent;
+
+        // 切到「已完成」筛选，应该能看到刚打勾的那条
+        var fdone = document.querySelector('#tdFilter [data-f="done"]');
+        if (fdone) fdone.click();
+        var doneViewCount = document.querySelectorAll('#tdList .tditem').length;
+        var doneItemMarked = !!document.querySelector('#tdList .tditem.done');
+        var fopen = document.querySelector('#tdFilter [data-f="open"]');
+        if (fopen) fopen.click();
 
         // 切回 Token 页
-        var nt = document.getElementById('navToken');
-        nt.click();
+        document.getElementById('navToken').click();
         snap('切回Token');
 
         return JSON.stringify({
@@ -178,9 +201,14 @@ const SELFTEST_JS: &str = r#"
             cardCount: cardCount,
             svcCount: svcCount,
             tagCount: tagCount,
-            search: beforeSearch + '->' + afterSearch + '->' + afterClear,
-            maskOpen: maskOpen,
-            maskClosed: maskClosed,
+            afterSearch: afterSearch,
+            todoBefore: todoBefore,
+            todoAfterAdd: todoAfterAdd,
+            addedTxt: addedTxt,
+            openAfterDone: openAfterDone,
+            badgeAfterDone: badgeAfterDone,
+            doneViewCount: doneViewCount,
+            doneItemMarked: doneItemMarked,
             logoutText: (document.getElementById('btnLogout') || {}).textContent
         });
     })()

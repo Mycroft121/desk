@@ -287,6 +287,30 @@ pub fn handle(raw: &str) -> Option<(String, bool, String)> {
             serde_json::json!({ "path": crate::store::projects_file_hint() }).to_string(),
         ),
 
+        // 待办清单：读写 %LOCALAPPDATA%\DevDesk\todos.json
+        "todos.load" => match crate::store::load_todos() {
+            Ok(s) => (true, s),
+            Err(e) => (false, serde_json::json!({ "error": e }).to_string()),
+        },
+
+        "todos.save" => {
+            let data = v["data"].as_str().unwrap_or("");
+            match crate::store::save_todos(data) {
+                Ok(()) => (
+                    true,
+                    serde_json::json!({
+                        "ok": true,
+                        "path": crate::store::todos_file_hint(),
+                    })
+                    .to_string(),
+                ),
+                Err(e) => {
+                    crate::log(&format!("[todos.save] 失败: {}", e));
+                    (false, serde_json::json!({ "error": e }).to_string())
+                }
+            }
+        }
+
         _ => (false, serde_json::json!({ "error": "未知命令" }).to_string()),
     };
 

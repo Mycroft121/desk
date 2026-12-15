@@ -317,6 +317,84 @@ input{font-family:inherit;font-size:16px}
 .ustatus.err svg,.ustatus.err .st{stroke:var(--red);color:var(--red)}
 .ustatus.err .p{color:#b91c1c}
 
+/* ───────── 待办清单 ───────── */
+.tdwrap{max-width:760px}
+.tdadd{
+  display:flex;gap:8px;align-items:center;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:14px;
+}
+.tdadd svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round}
+.tdadd input{
+  flex:1;min-width:0;height:36px;border:0;background:none;outline:none;
+  font-size:13.5px;color:var(--ink);
+}
+.tdadd input::placeholder{color:var(--ink3)}
+.tdadd select{
+  height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;
+  font-size:12px;color:var(--ink2);padding:0 6px;outline:none;
+}
+.tdadd .btn{height:36px;flex:0 0 auto}
+
+.tdfilter{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tdfilter button{
+  font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink2);transition:all .15s;
+}
+.tdfilter button:hover{border-color:#c7d2fe}
+.tdfilter button.on{background:var(--blueSoft);border-color:#bfdbfe;color:var(--blue);font-weight:600}
+.tdfilter .n{font-variant-numeric:tabular-nums;opacity:.7;margin-left:3px}
+
+.tdlist{display:flex;flex-direction:column;gap:7px}
+.tditem{
+  display:flex;align-items:flex-start;gap:10px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;padding:11px 12px;
+  transition:border-color .15s,opacity .2s;
+}
+.tditem:hover{border-color:#c7d2fe}
+.tditem.done{opacity:.55}
+.tditem.done .tdtxt{text-decoration:line-through;color:var(--ink3)}
+
+.tdcheck{
+  width:19px;height:19px;flex:0 0 19px;border-radius:50%;border:1.8px solid var(--line);
+  background:#fff;display:flex;align-items:center;justify-content:center;margin-top:1px;
+  transition:all .15s;
+}
+.tdcheck:hover{border-color:var(--blue)}
+.tdcheck svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.tditem.done .tdcheck{background:var(--green);border-color:var(--green)}
+.tditem.done .tdcheck svg{opacity:1}
+
+.tdbody{flex:1;min-width:0}
+.tdtxt{font-size:13.5px;line-height:1.5;word-break:break-word;cursor:text}
+.tdmeta{display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.tdmeta .d{font-size:11px;color:var(--ink3)}
+.tdpri{
+  font-size:10px;font-weight:600;padding:1px 6px;border-radius:4px;letter-spacing:.2px;
+}
+.tdpri.p1{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
+.tdpri.p2{background:#fffbeb;color:var(--amber);border:1px solid #fcd34d}
+.tdpri.p3{background:var(--line2);color:var(--ink3)}
+.tdover{color:var(--red)!important;font-weight:600}
+
+.tdacts{display:flex;gap:1px;opacity:0;transition:opacity .15s;flex:0 0 auto}
+.tditem:hover .tdacts{opacity:1}
+
+.tdnone{
+  text-align:center;padding:48px 20px;color:var(--ink3);font-size:13px;
+  background:var(--card);border:1px dashed var(--line);border-radius:12px;
+}
+.tdfoot{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:14px;font-size:11.5px;color:var(--ink3);flex-wrap:wrap;
+}
+.tdfoot .clear{color:var(--ink3);text-decoration:underline;text-underline-offset:2px}
+.tdfoot .clear:hover{color:var(--red)}
+.tdstat{display:flex;align-items:center;gap:6px}
+.tdstat .bar{
+  width:90px;height:5px;border-radius:99px;background:var(--line2);overflow:hidden;margin:0;
+}
+.tdstat .bar i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .4s}
+
 /* 弹层 */
 .mask{
   position:fixed;inset:0;background:rgba(17,24,39,.42);z-index:100;
@@ -373,6 +451,11 @@ input{font-family:inherit;font-size:16px}
     <button class="nitem" id="navUrl" data-page="url">
       <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
       项目 URL
+    </button>
+    <button class="nitem" id="navTodo" data-page="todo">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      待办清单
+      <span class="ntag" id="navTodoCount" style="display:none"></span>
     </button>
 
     <div class="nlab">即将上线</div>
@@ -597,6 +680,49 @@ input{font-family:inherit;font-size:16px}
         <div class="ugrid" id="urlGrid"></div>
       </div>
     </div><!-- /pageUrl -->
+
+    <!-- ══════════ 页面 3：待办清单 ══════════ -->
+    <div class="page" id="pageTodo">
+      <div class="head">
+        <div>
+          <h1>待办清单</h1>
+          <p>手头要做的事，按优先级排，做完打勾</p>
+        </div>
+        <div class="hact">
+          <button class="btn" id="btnTodoExport">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            导出
+          </button>
+        </div>
+      </div>
+
+      <div class="tdwrap">
+        <div class="tdadd">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <input type="text" id="tdInput" placeholder="要做什么？回车添加（支持 #标签 @日期 例如 @12-20）" autocomplete="off">
+          <select id="tdPri">
+            <option value="2">普通</option>
+            <option value="1">紧急</option>
+            <option value="3">不急</option>
+          </select>
+          <button class="btn btn-pri" id="btnTdAdd">添加</button>
+        </div>
+
+        <div class="tdfilter" id="tdFilter"></div>
+
+        <div class="tdstatus ustatus" id="tdStatus" style="display:none"></div>
+
+        <div class="tdlist" id="tdList"></div>
+
+        <div class="tdfoot" id="tdFoot" style="display:none">
+          <div class="tdstat">
+            <span id="tdProgressText">—</span>
+            <span class="bar"><i id="tdProgressBar" style="width:0"></i></span>
+          </div>
+          <button class="clear" id="btnTdClear">清除已完成</button>
+        </div>
+      </div>
+    </div><!-- /pageTodo -->
   </main>
 </div>
 
@@ -609,9 +735,9 @@ input{font-family:inherit;font-size:16px}
     <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
     项目 URL
   </button>
-  <button class="tab" disabled style="opacity:.45">
-    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8"/></svg>
-    Jenkins
+  <button class="tab" data-page="todo">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    待办
   </button>
 </div>
 
@@ -1121,20 +1247,23 @@ input{font-family:inherit;font-size:16px}
     }
 
     bindUrl();
+    bindTodo();
   }
 
   /* ═══════════════════════════════════════════════════
-     页面路由（单 HTML，两个页面靠 class 切换）
+     页面路由（单 HTML，多个页面靠 class 切换）
      ═══════════════════════════════════════════════════ */
   var PAGE_KEY = 'wb_devdesk_page';
   var curPage = 'token';
+  var PAGES = ['token', 'url', 'todo'];
 
   function goPage(name){
-    if(name !== 'token' && name !== 'url') return;
+    if(PAGES.indexOf(name) < 0) return;
     curPage = name;
 
     document.getElementById('pageToken').classList.toggle('on', name === 'token');
     document.getElementById('pageUrl').classList.toggle('on', name === 'url');
+    document.getElementById('pageTodo').classList.toggle('on', name === 'todo');
 
     var navs = document.querySelectorAll('[data-page]');
     for(var i = 0; i < navs.length; i++){
@@ -1143,6 +1272,7 @@ input{font-family:inherit;font-size:16px}
     try{ localStorage.setItem(PAGE_KEY, name); }catch(e){}
     window.scrollTo(0, 0);
     if(name === 'url') renderUrl();
+    if(name === 'todo') renderTodo();
   }
 
   /* ═══════════════════════════════════════════════════
@@ -1642,14 +1772,417 @@ input{font-family:inherit;font-size:16px}
     });
   }
 
+  /* ═══════════════════════════════════════════════════
+     待办清单
+     数据存 %LOCALAPPDATA%\DevDesk\todos.json
+     ═══════════════════════════════════════════════════ */
+  var TODO_KEY = 'wb_devdesk_todos_v1';   // 仅浏览器模式下的兜底缓存
+  var PRI_NAME = { 1: '紧急', 2: '普通', 3: '不急' };
+
+  var tState = {
+    todos: [],        // [{id, text, done, pri, due, tags:[], created, doneAt}]
+    filter: 'open',   // open | all | done
+    filePath: '',
+    dirty: false,
+    saveError: null,
+    saveTimer: null
+  };
+
+  function tid(){ return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function normalizeTodos(list){
+    return (Array.isArray(list) ? list : []).map(function(t){
+      return {
+        id: t.id || tid(),
+        text: String(t.text || ''),
+        done: !!t.done,
+        pri: [1,2,3].indexOf(t.pri) >= 0 ? t.pri : 2,
+        due: t.due || null,          // 'YYYY-MM-DD'
+        tags: Array.isArray(t.tags) ? t.tags : [],
+        created: t.created || Date.now(),
+        doneAt: t.doneAt || null
+      };
+    }).filter(function(t){ return t.text.trim() !== ''; });
+  }
+
+  function todoLoad(){
+    return call('todos.load', 8000).then(function(p){
+      tState.todos = normalizeTodos(p && p.todos);
+    }).catch(function(e){
+      if(e.message !== 'NO_BRIDGE') tState.loadError = e.message;
+      try{
+        var raw = localStorage.getItem(TODO_KEY);
+        if(raw){
+          var d = JSON.parse(raw);
+          tState.todos = normalizeTodos(d && d.todos);
+        }
+      }catch(_){}
+    });
+  }
+
+  function todoSave(immediate){
+    var doSave = function(){
+      var payload = JSON.stringify({ version: 1, todos: tState.todos });
+
+      var wv = window.chrome && window.chrome.webview;
+      if(!wv || !wv.postMessage){
+        try{ localStorage.setItem(TODO_KEY, payload); }catch(e){}
+        return;
+      }
+
+      tState.dirty = true;
+      renderTodoStatus();
+      call('todos.save', 15000, { data: payload }).then(function(p){
+        tState.dirty = false;
+        tState.saveError = null;
+        if(p && p.path) tState.filePath = p.path;
+        renderTodoStatus();
+      }).catch(function(e){
+        tState.dirty = true;
+        tState.saveError = e.message;
+        renderTodoStatus();
+      });
+    };
+
+    if(immediate){ doSave(); return; }
+    if(tState.saveTimer) clearTimeout(tState.saveTimer);
+    tState.saveTimer = setTimeout(doSave, 400);
+  }
+
+  /**
+   * 从输入框文本里抽出 #标签 和 @日期，剩下的才是正文。
+   * 日期支持 @12-20 和 @2026-12-20 两种写法，都用当年的年份补全。
+   */
+  function parseTodoInput(raw){
+    var text = String(raw || '');
+    var tags = [];
+    var due = null;
+
+    text = text.replace(/#([^\s#@]+)/g, function(_, t){
+      tags.push(t);
+      return ' ';
+    });
+
+    text = text.replace(/@(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2})/g, function(_, d){
+      var parts = d.split('-').map(Number);
+      var y, m, day;
+      if(parts.length === 3){ y = parts[0]; m = parts[1]; day = parts[2]; }
+      else { y = new Date().getFullYear(); m = parts[0]; day = parts[1]; }
+      if(m >= 1 && m <= 12 && day >= 1 && day <= 31){
+        due = y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+      }
+      return ' ';
+    });
+
+    return {
+      text: text.replace(/\s+/g, ' ').trim(),
+      tags: tags,
+      due: due
+    };
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderTodo(){
+    renderTodoFilter();
+    renderTodoList();
+    renderTodoFoot();
+    renderTodoStatus();
+    renderTodoBadge();
+  }
+
+  /** 侧栏上的未完成数量 */
+  function renderTodoBadge(){
+    var el = document.getElementById('navTodoCount');
+    if(!el) return;
+    var n = tState.todos.filter(function(t){ return !t.done; }).length;
+    if(n > 0){
+      el.textContent = n;
+      el.style.display = '';
+    }else{
+      // 清空内容而不只是隐藏：留着旧数字，自检和排查时会误判
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+  }
+
+  function renderTodoFilter(){
+    var box = document.getElementById('tdFilter');
+    if(!box) return;
+    var open = tState.todos.filter(function(t){ return !t.done; }).length;
+    var done = tState.todos.filter(function(t){ return t.done; }).length;
+    var defs = [
+      { id: 'open', name: '未完成', n: open },
+      { id: 'all',  name: '全部',   n: tState.todos.length },
+      { id: 'done', name: '已完成', n: done }
+    ];
+    var html = '';
+    defs.forEach(function(d){
+      html += '<button class="' + (tState.filter === d.id ? 'on' : '') + '" data-f="' + d.id + '">'
+            + d.name + '<span class="n">' + d.n + '</span></button>';
+    });
+    box.innerHTML = html;
+
+    var btns = box.querySelectorAll('button');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].addEventListener('click', function(){
+        tState.filter = this.getAttribute('data-f');
+        renderTodo();
+      });
+    }
+  }
+
+  function todayStr(){
+    var d = new Date();
+    var p = function(n){ return n < 10 ? '0' + n : n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function renderTodoList(){
+    var box = document.getElementById('tdList');
+    if(!box) return;
+
+    var list = tState.todos.filter(function(t){
+      if(tState.filter === 'open') return !t.done;
+      if(tState.filter === 'done') return t.done;
+      return true;
+    });
+
+    if(!list.length){
+      var msg = tState.filter === 'done' ? '还没有完成的事项'
+              : (tState.todos.length ? '未完成的都清空了' : '还没有待办，在上面输入框添加');
+      box.innerHTML = '<div class="tdnone">' + msg + '</div>';
+      return;
+    }
+
+    var today = todayStr();
+
+    // 排序：未完成在前；再按优先级；再按截止日期（没日期的排后面）；最后按创建时间
+    list.sort(function(a, b){
+      if(a.done !== b.done) return a.done ? 1 : -1;
+      if(a.pri !== b.pri) return a.pri - b.pri;
+      if(a.due && b.due && a.due !== b.due) return a.due < b.due ? -1 : 1;
+      if(a.due && !b.due) return -1;
+      if(!a.due && b.due) return 1;
+      return a.created - b.created;
+    });
+
+    var html = '';
+    list.forEach(function(t){
+      var overdue = !t.done && t.due && t.due < today;
+      var dueTxt = '';
+      if(t.due){
+        if(t.due === today) dueTxt = '今天到期';
+        else if(overdue) dueTxt = t.due.slice(5) + ' 已逾期';
+        else dueTxt = t.due.slice(5) + ' 到期';
+      }
+
+      html += '<div class="tditem' + (t.done ? ' done' : '') + '" data-tid="' + esc(t.id) + '">';
+      html += '<button class="tdcheck" data-act="toggle" title="' + (t.done ? '标记未完成' : '标记完成') + '">'
+            + '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></button>';
+
+      html += '<div class="tdbody">';
+      html += '<div class="tdtxt" data-act="edit" title="点击编辑">' + esc(t.text) + '</div>';
+      html += '<div class="tdmeta">';
+      html += '<span class="tdpri p' + t.pri + '">' + PRI_NAME[t.pri] + '</span>';
+      if(dueTxt){
+        html += '<span class="d' + (overdue ? ' tdover' : '') + '">' + esc(dueTxt) + '</span>';
+      }
+      t.tags.forEach(function(tag){
+        html += '<span class="d">#' + esc(tag) + '</span>';
+      });
+      html += '</div></div>';
+
+      html += '<div class="tdacts">';
+      html += '<button class="iconbtn del" data-act="del" title="删除">'
+            + '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>';
+      html += '</div>';
+      html += '</div>';
+    });
+    box.innerHTML = html;
+
+    box.onclick = function(ev){
+      var el = ev.target.closest ? ev.target.closest('[data-tid]') : null;
+      if(!el) return;
+      var id = el.getAttribute('data-tid');
+      var t = tState.todos.filter(function(x){ return x.id === id; })[0];
+      if(!t) return;
+
+      var actEl = ev.target.closest('[data-act]');
+      var act = actEl ? actEl.getAttribute('data-act') : null;
+
+      if(act === 'toggle'){
+        t.done = !t.done;
+        t.doneAt = t.done ? Date.now() : null;
+        todoSave();
+        renderTodo();
+        return;
+      }
+      if(act === 'del'){
+        tState.todos = tState.todos.filter(function(x){ return x.id !== id; });
+        todoSave();
+        renderTodo();
+        return;
+      }
+      if(act === 'edit'){ editTodoInline(t, actEl); return; }
+    };
+  }
+
+  /** 双击文案就地改：换成输入框，失焦或回车保存 */
+  function editTodoInline(t, el){
+    var old = el.textContent;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.value = old;
+    input.style.cssText = 'width:100%;border:1px solid var(--blue);border-radius:6px;'
+                        + 'padding:2px 6px;font-size:13.5px;outline:none;font-family:inherit';
+    el.textContent = '';
+    el.appendChild(input);
+    input.focus();
+    input.select();
+
+    var finish = function(save){
+      var v = input.value.trim();
+      if(save && v && v !== old){
+        var parsed = parseTodoInput(v);
+        if(parsed.text){
+          t.text = parsed.text;
+          if(parsed.tags.length) t.tags = parsed.tags;
+          if(parsed.due) t.due = parsed.due;
+          todoSave();
+        }
+      }
+      renderTodo();
+    };
+    input.addEventListener('blur', function(){ finish(true); });
+    input.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
+      if(e.key === 'Escape'){ e.preventDefault(); finish(false); }
+    });
+  }
+
+  function renderTodoFoot(){
+    var foot = document.getElementById('tdFoot');
+    var txt = document.getElementById('tdProgressText');
+    var bar = document.getElementById('tdProgressBar');
+    var clear = document.getElementById('btnTdClear');
+    if(!foot) return;
+
+    var total = tState.todos.length;
+    var done = tState.todos.filter(function(t){ return t.done; }).length;
+
+    if(!total){
+      foot.style.display = 'none';
+      return;
+    }
+    foot.style.display = '';
+    txt.textContent = '完成 ' + done + ' / ' + total;
+    bar.style.width = (total ? (done / total * 100) : 0).toFixed(0) + '%';
+    clear.style.display = done > 0 ? '' : 'none';
+  }
+
+  function renderTodoStatus(){
+    var box = document.getElementById('tdStatus');
+    if(!box) return;
+    var wv = window.chrome && window.chrome.webview;
+    if(!(wv && wv.postMessage)){
+      box.style.display = 'none';   // 浏览器模式下不废话，标题栏已说明
+      return;
+    }
+    box.style.display = '';
+    if(tState.saveError){
+      box.className = 'ustatus err';
+      box.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>'
+        + '<span class="p">' + esc(tState.saveError) + '</span><span class="st">保存失败</span>';
+      return;
+    }
+    if(tState.dirty){
+      box.className = 'ustatus saving';
+      box.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+        + '<span class="p">' + esc(tState.filePath || 'todos.json') + '</span><span class="st">保存中</span>';
+      return;
+    }
+    box.className = 'ustatus';
+    box.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>'
+      + '<span class="p">' + esc(tState.filePath || 'todos.json') + '</span>'
+      + '<span class="st" style="color:var(--green)">已保存</span>';
+  }
+
+  /* ---------- 交互 ---------- */
+  function addTodo(){
+    var input = document.getElementById('tdInput');
+    var priSel = document.getElementById('tdPri');
+    var parsed = parseTodoInput(input.value);
+    if(!parsed.text){
+      input.focus();
+      return;
+    }
+    tState.todos.push({
+      id: tid(),
+      text: parsed.text,
+      done: false,
+      pri: parseInt(priSel.value, 10) || 2,
+      due: parsed.due,
+      tags: parsed.tags,
+      created: Date.now(),
+      doneAt: null
+    });
+    input.value = '';
+    input.focus();
+    // 添加后切到「未完成」，免得刚加完看不见
+    if(tState.filter === 'done') tState.filter = 'open';
+    todoSave(true);
+    renderTodo();
+  }
+
+  function exportTodos(){
+    var data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), todos: tState.todos }, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'todos-' + fmtDate(Date.now()) + '.json';
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function bindTodo(){
+    var input = document.getElementById('tdInput');
+    input.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); addTodo(); }
+    });
+    document.getElementById('btnTdAdd').addEventListener('click', addTodo);
+    document.getElementById('btnTodoExport').addEventListener('click', exportTodos);
+
+    document.getElementById('btnTdClear').addEventListener('click', function(){
+      var done = tState.todos.filter(function(t){ return t.done; }).length;
+      if(!done) return;
+      if(!confirm('清除 ' + done + ' 条已完成的事项？此操作不可撤销。')) return;
+      tState.todos = tState.todos.filter(function(t){ return !t.done; });
+      todoSave(true);
+      renderTodo();
+    });
+
+    // Ctrl+K 在待办页聚焦输入框，跟项目页保持一致的肌肉记忆
+    document.addEventListener('keydown', function(e){
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && curPage === 'todo'){
+        e.preventDefault();
+        input.focus();
+      }
+    });
+  }
+
   /* ---------- 启动 ---------- */
   function boot(){
     // 恢复上次停留在哪一页
     try{
       var last = localStorage.getItem(PAGE_KEY);
-      if(last === 'url' || last === 'token') goPage(last);
+      if(PAGES.indexOf(last) >= 0) goPage(last);
       else goPage('token');
     }catch(e){ goPage('token'); }
+
+    // 待办清单从 todos.json 读（异步），读到再重绘
+    todoLoad().then(function(){
+      renderTodo();
+    });
 
     // 项目 URL 数据从 projects.json 读（异步），读到再重绘
     urlLoad().then(function(){
