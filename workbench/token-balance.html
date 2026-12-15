@@ -317,13 +317,12 @@ input{font-family:inherit;font-size:16px}
 .ustatus.err svg,.ustatus.err .st{stroke:var(--red);color:var(--red)}
 .ustatus.err .p{color:#b91c1c}
 
-/* ───────── 待办清单 ───────── */
-.tdwrap{max-width:760px}
+/* ───────── 待办看板 ───────── */
 .tdadd{
   display:flex;gap:8px;align-items:center;background:var(--card);
   border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:14px;
 }
-.tdadd svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round}
+.tdadd > svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round}
 .tdadd input{
   flex:1;min-width:0;height:36px;border:0;background:none;outline:none;
   font-size:13.5px;color:var(--ink);
@@ -335,63 +334,90 @@ input{font-family:inherit;font-size:16px}
 }
 .tdadd .btn{height:36px;flex:0 0 auto}
 
-.tdfilter{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.tdfilter button{
-  font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);
-  background:var(--card);color:var(--ink2);transition:all .15s;
+/* 看板：四栏 */
+.board{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+  align-items:start;
 }
-.tdfilter button:hover{border-color:#c7d2fe}
-.tdfilter button.on{background:var(--blueSoft);border-color:#bfdbfe;color:var(--blue);font-weight:600}
-.tdfilter .n{font-variant-numeric:tabular-nums;opacity:.7;margin-left:3px}
-
-.tdlist{display:flex;flex-direction:column;gap:7px}
-.tditem{
-  display:flex;align-items:flex-start;gap:10px;background:var(--card);
-  border:1px solid var(--line);border-radius:10px;padding:11px 12px;
-  transition:border-color .15s,opacity .2s;
+.col{
+  background:var(--line2);border-radius:12px;padding:10px 8px 8px;
+  min-height:220px;display:flex;flex-direction:column;
+  border:1.5px dashed transparent;transition:background .15s,border-color .15s;
 }
-.tditem:hover{border-color:#c7d2fe}
-.tditem.done{opacity:.55}
-.tditem.done .tdtxt{text-decoration:line-through;color:var(--ink3)}
+/* 拖到这一栏上方时给个明确的落点提示 */
+.col.over{background:var(--blueSoft);border-color:#bfdbfe}
+.col.over .colbody{min-height:80px}
 
-.tdcheck{
-  width:19px;height:19px;flex:0 0 19px;border-radius:50%;border:1.8px solid var(--line);
-  background:#fff;display:flex;align-items:center;justify-content:center;margin-top:1px;
-  transition:all .15s;
+.colhd{display:flex;align-items:center;gap:7px;padding:0 4px 9px;flex:0 0 auto}
+.colhd .dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%}
+.colhd .nm{font-size:12.5px;font-weight:600;color:var(--ink)}
+.colhd .cnt{
+  font-size:10.5px;color:var(--ink3);background:var(--card);
+  padding:0 6px;border-radius:99px;line-height:17px;font-variant-numeric:tabular-nums;
 }
-.tdcheck:hover{border-color:var(--blue)}
-.tdcheck svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-.tditem.done .tdcheck{background:var(--green);border-color:var(--green)}
-.tditem.done .tdcheck svg{opacity:1}
+/* 加号常态给一半透明度，悬停到栏里再变实——完全藏起来会让人找不到入口 */
+.colhd .add{margin-left:auto;width:22px;height:22px;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;opacity:.45;transition:opacity .15s}
+.col:hover .colhd .add{opacity:1}
+.colhd .add:hover{background:var(--card)}
+.colhd .add svg{width:13px;height:13px;fill:none;stroke:var(--ink3);stroke-width:2.2;stroke-linecap:round}
 
-.tdbody{flex:1;min-width:0}
-.tdtxt{font-size:13.5px;line-height:1.5;word-break:break-word;cursor:text}
-.tdmeta{display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap}
-.tdmeta .d{font-size:11px;color:var(--ink3)}
-.tdpri{
-  font-size:10px;font-weight:600;padding:1px 6px;border-radius:4px;letter-spacing:.2px;
+.colbody{display:flex;flex-direction:column;gap:7px;flex:1;min-height:60px}
+
+.colnone{
+  font-size:11.5px;color:var(--ink3);text-align:center;padding:18px 8px;
+  border:1px dashed var(--line);border-radius:8px;margin:2px 2px 0;
 }
-.tdpri.p1{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
-.tdpri.p2{background:#fffbeb;color:var(--amber);border:1px solid #fcd34d}
-.tdpri.p3{background:var(--line2);color:var(--ink3)}
-.tdover{color:var(--red)!important;font-weight:600}
 
-.tdacts{display:flex;gap:1px;opacity:0;transition:opacity .15s;flex:0 0 auto}
-.tditem:hover .tdacts{opacity:1}
-
-.tdnone{
-  text-align:center;padding:48px 20px;color:var(--ink3);font-size:13px;
-  background:var(--card);border:1px dashed var(--line);border-radius:12px;
+/* 卡片 */
+.tcard{
+  background:var(--card);border:1px solid var(--line);border-radius:9px;
+  padding:9px 10px;cursor:grab;transition:border-color .15s,box-shadow .15s,opacity .15s;
+  position:relative;
 }
+.tcard:hover{border-color:#c7d2fe}
+.tcard:active{cursor:grabbing}
+/* 被拖起来的那张：半透明，让下面的落点可见 */
+.tcard.dragging{opacity:.4;border-style:dashed}
+/* 插入位置指示线 */
+.tcard.dropbefore{box-shadow:0 -2px 0 0 var(--blue)}
+.tcard.dropafter{box-shadow:0 2px 0 0 var(--blue)}
+
+.tcard .tx{font-size:12.5px;line-height:1.5;word-break:break-word}
+.tcard.done .tx{text-decoration:line-through;color:var(--ink3)}
+.tcard .mt{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.tcard .mt .d{font-size:10.5px;color:var(--ink3)}
+
+.tpri{
+  font-size:9.5px;font-weight:600;padding:0 5px;border-radius:4px;line-height:15px;
+  letter-spacing:.2px;flex:0 0 auto;
+}
+.tpri.p1{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
+.tpri.p2{background:#fffbeb;color:var(--amber);border:1px solid #fcd34d}
+.tpri.p3{background:var(--line2);color:var(--ink3);border:1px solid var(--line)}
+.tover{color:var(--red)!important;font-weight:600}
+
+.tacts{position:absolute;top:6px;right:6px;display:flex;gap:1px;opacity:0;transition:opacity .15s}
+.tcard:hover .tacts{opacity:1}
+.tacts .iconbtn{width:21px;height:21px;background:var(--card)}
+.tacts .iconbtn svg{width:12px;height:12px}
+
+/* 就地编辑 */
+.tedit{
+  width:100%;border:1px solid var(--blue);border-radius:5px;padding:3px 6px;
+  font-size:12.5px;font-family:inherit;outline:none;color:var(--ink);
+  box-shadow:0 0 0 3px rgba(37,99,235,.1);
+}
+
 .tdfoot{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  margin-top:14px;font-size:11.5px;color:var(--ink3);flex-wrap:wrap;
+  margin-top:16px;font-size:11.5px;color:var(--ink3);flex-wrap:wrap;
 }
 .tdfoot .clear{color:var(--ink3);text-decoration:underline;text-underline-offset:2px}
 .tdfoot .clear:hover{color:var(--red)}
-.tdstat{display:flex;align-items:center;gap:6px}
+.tdstat{display:flex;align-items:center;gap:8px}
 .tdstat .bar{
-  width:90px;height:5px;border-radius:99px;background:var(--line2);overflow:hidden;margin:0;
+  width:110px;height:5px;border-radius:99px;background:var(--line2);overflow:hidden;margin:0;
 }
 .tdstat .bar i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .4s}
 
@@ -424,6 +450,16 @@ input{font-family:inherit;font-size:16px}
   .uitem .cnt{margin-left:2px}
   .ugrid{grid-template-columns:1fr}
   .ucard-hd .acts{opacity:1}
+  /* 看板在窄屏改成横向滚动，四栏并排会挤成一条 */
+  .board{
+    display:flex;overflow-x:auto;gap:10px;padding-bottom:10px;
+    scroll-snap-type:x proximity;
+  }
+  .col{flex:0 0 82%;scroll-snap-align:start;min-height:auto}
+  .tdadd{flex-wrap:wrap}
+  .tdadd input{flex:1 1 100%;order:-1}
+  .tcard{cursor:default}
+  .tacts{opacity:1}
 }
 </style>
 </head>
@@ -685,8 +721,8 @@ input{font-family:inherit;font-size:16px}
     <div class="page" id="pageTodo">
       <div class="head">
         <div>
-          <h1>待办清单</h1>
-          <p>手头要做的事，按优先级排，做完打勾</p>
+          <h1>任务看板</h1>
+          <p>拖卡片改状态，双击改内容</p>
         </div>
         <div class="hact">
           <button class="btn" id="btnTodoExport">
@@ -696,31 +732,27 @@ input{font-family:inherit;font-size:16px}
         </div>
       </div>
 
-      <div class="tdwrap">
-        <div class="tdadd">
-          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          <input type="text" id="tdInput" placeholder="要做什么？回车添加（支持 #标签 @日期 例如 @12-20）" autocomplete="off">
-          <select id="tdPri">
-            <option value="2">普通</option>
-            <option value="1">紧急</option>
-            <option value="3">不急</option>
-          </select>
-          <button class="btn btn-pri" id="btnTdAdd">添加</button>
+      <div class="tdadd">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <input type="text" id="tdInput" placeholder="要做什么？回车添加，加在「待办」栏（支持 #标签 @12-20）" autocomplete="off">
+        <select id="tdPri">
+          <option value="2">普通</option>
+          <option value="1">紧急</option>
+          <option value="3">不急</option>
+        </select>
+        <button class="btn btn-pri" id="btnTdAdd">添加</button>
+      </div>
+
+      <div class="tdstatus ustatus" id="tdStatus" style="display:none"></div>
+
+      <div class="board" id="tdBoard"></div>
+
+      <div class="tdfoot" id="tdFoot" style="display:none">
+        <div class="tdstat">
+          <span id="tdProgressText">—</span>
+          <span class="bar"><i id="tdProgressBar" style="width:0"></i></span>
         </div>
-
-        <div class="tdfilter" id="tdFilter"></div>
-
-        <div class="tdstatus ustatus" id="tdStatus" style="display:none"></div>
-
-        <div class="tdlist" id="tdList"></div>
-
-        <div class="tdfoot" id="tdFoot" style="display:none">
-          <div class="tdstat">
-            <span id="tdProgressText">—</span>
-            <span class="bar"><i id="tdProgressBar" style="width:0"></i></span>
-          </div>
-          <button class="clear" id="btnTdClear">清除已完成</button>
-        </div>
+        <button class="clear" id="btnTdClear">清除已完成</button>
       </div>
     </div><!-- /pageTodo -->
   </main>
@@ -1773,34 +1805,53 @@ input{font-family:inherit;font-size:16px}
   }
 
   /* ═══════════════════════════════════════════════════
-     待办清单
+     任务看板（待办清单）
      数据存 %LOCALAPPDATA%\DevDesk\todos.json
      ═══════════════════════════════════════════════════ */
   var TODO_KEY = 'wb_devdesk_todos_v1';   // 仅浏览器模式下的兜底缓存
   var PRI_NAME = { 1: '紧急', 2: '普通', 3: '不急' };
 
+  /**
+   * 四栏定义。状态存字符串，不用布尔——之前是 done:true/false，
+   * 加看板就得再塞个字段，不如一步到位改成 status。
+   * 老数据只有 done，normalizeTodos 里会映射过来。
+   */
+  var COLS = [
+    { id: 'todo',  name: '待办',   color: '#9ca3af' },
+    { id: 'doing', name: '进行中', color: '#3b82f6' },
+    { id: 'block', name: '受阻',   color: '#f59e0b' },
+    { id: 'done',  name: '已完成', color: '#10b981' }
+  ];
+  var COL_IDS = COLS.map(function(c){ return c.id; });
+
   var tState = {
-    todos: [],        // [{id, text, done, pri, due, tags:[], created, doneAt}]
-    filter: 'open',   // open | all | done
+    todos: [],        // [{id, text, status, pri, due, tags:[], created, doneAt, order}]
     filePath: '',
     dirty: false,
     saveError: null,
-    saveTimer: null
+    saveTimer: null,
+    dragId: null      // 正在拖的卡片 id
   };
 
   function tid(){ return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   function normalizeTodos(list){
-    return (Array.isArray(list) ? list : []).map(function(t){
+    return (Array.isArray(list) ? list : []).map(function(t, i){
+      // 老数据没有 status，用 done 布尔值推出来
+      var st = t.status;
+      if(COL_IDS.indexOf(st) < 0){
+        st = t.done ? 'done' : 'todo';
+      }
       return {
         id: t.id || tid(),
         text: String(t.text || ''),
-        done: !!t.done,
+        status: st,
         pri: [1,2,3].indexOf(t.pri) >= 0 ? t.pri : 2,
         due: t.due || null,          // 'YYYY-MM-DD'
         tags: Array.isArray(t.tags) ? t.tags : [],
         created: t.created || Date.now(),
-        doneAt: t.doneAt || null
+        doneAt: t.doneAt || null,
+        order: typeof t.order === 'number' ? t.order : i
       };
     }).filter(function(t){ return t.text.trim() !== ''; });
   }
@@ -1822,7 +1873,7 @@ input{font-family:inherit;font-size:16px}
 
   function todoSave(immediate){
     var doSave = function(){
-      var payload = JSON.stringify({ version: 1, todos: tState.todos });
+      var payload = JSON.stringify({ version: 2, todos: tState.todos });
 
       var wv = window.chrome && window.chrome.webview;
       if(!wv || !wv.postMessage){
@@ -1881,183 +1932,117 @@ input{font-family:inherit;font-size:16px}
     };
   }
 
-  /* ---------- 渲染 ---------- */
-  function renderTodo(){
-    renderTodoFilter();
-    renderTodoList();
-    renderTodoFoot();
-    renderTodoStatus();
-    renderTodoBadge();
-  }
-
-  /** 侧栏上的未完成数量 */
-  function renderTodoBadge(){
-    var el = document.getElementById('navTodoCount');
-    if(!el) return;
-    var n = tState.todos.filter(function(t){ return !t.done; }).length;
-    if(n > 0){
-      el.textContent = n;
-      el.style.display = '';
-    }else{
-      // 清空内容而不只是隐藏：留着旧数字，自检和排查时会误判
-      el.textContent = '';
-      el.style.display = 'none';
-    }
-  }
-
-  function renderTodoFilter(){
-    var box = document.getElementById('tdFilter');
-    if(!box) return;
-    var open = tState.todos.filter(function(t){ return !t.done; }).length;
-    var done = tState.todos.filter(function(t){ return t.done; }).length;
-    var defs = [
-      { id: 'open', name: '未完成', n: open },
-      { id: 'all',  name: '全部',   n: tState.todos.length },
-      { id: 'done', name: '已完成', n: done }
-    ];
-    var html = '';
-    defs.forEach(function(d){
-      html += '<button class="' + (tState.filter === d.id ? 'on' : '') + '" data-f="' + d.id + '">'
-            + d.name + '<span class="n">' + d.n + '</span></button>';
-    });
-    box.innerHTML = html;
-
-    var btns = box.querySelectorAll('button');
-    for(var i = 0; i < btns.length; i++){
-      btns[i].addEventListener('click', function(){
-        tState.filter = this.getAttribute('data-f');
-        renderTodo();
-      });
-    }
-  }
-
   function todayStr(){
     var d = new Date();
     var p = function(n){ return n < 10 ? '0' + n : n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
-  function renderTodoList(){
-    var box = document.getElementById('tdList');
-    if(!box) return;
-
-    var list = tState.todos.filter(function(t){
-      if(tState.filter === 'open') return !t.done;
-      if(tState.filter === 'done') return t.done;
-      return true;
-    });
-
-    if(!list.length){
-      var msg = tState.filter === 'done' ? '还没有完成的事项'
-              : (tState.todos.length ? '未完成的都清空了' : '还没有待办，在上面输入框添加');
-      box.innerHTML = '<div class="tdnone">' + msg + '</div>';
-      return;
-    }
-
-    var today = todayStr();
-
-    // 排序：未完成在前；再按优先级；再按截止日期（没日期的排后面）；最后按创建时间
-    list.sort(function(a, b){
-      if(a.done !== b.done) return a.done ? 1 : -1;
-      if(a.pri !== b.pri) return a.pri - b.pri;
-      if(a.due && b.due && a.due !== b.due) return a.due < b.due ? -1 : 1;
-      if(a.due && !b.due) return -1;
-      if(!a.due && b.due) return 1;
-      return a.created - b.created;
-    });
-
-    var html = '';
-    list.forEach(function(t){
-      var overdue = !t.done && t.due && t.due < today;
-      var dueTxt = '';
-      if(t.due){
-        if(t.due === today) dueTxt = '今天到期';
-        else if(overdue) dueTxt = t.due.slice(5) + ' 已逾期';
-        else dueTxt = t.due.slice(5) + ' 到期';
-      }
-
-      html += '<div class="tditem' + (t.done ? ' done' : '') + '" data-tid="' + esc(t.id) + '">';
-      html += '<button class="tdcheck" data-act="toggle" title="' + (t.done ? '标记未完成' : '标记完成') + '">'
-            + '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></button>';
-
-      html += '<div class="tdbody">';
-      html += '<div class="tdtxt" data-act="edit" title="点击编辑">' + esc(t.text) + '</div>';
-      html += '<div class="tdmeta">';
-      html += '<span class="tdpri p' + t.pri + '">' + PRI_NAME[t.pri] + '</span>';
-      if(dueTxt){
-        html += '<span class="d' + (overdue ? ' tdover' : '') + '">' + esc(dueTxt) + '</span>';
-      }
-      t.tags.forEach(function(tag){
-        html += '<span class="d">#' + esc(tag) + '</span>';
+  /** 某一栏里的条目，按 order 升序 */
+  function colItems(colId){
+    return tState.todos
+      .filter(function(t){ return t.status === colId; })
+      .sort(function(a, b){
+        // 已完成的按完成时间倒序（最近做完的在上面），其他按手动顺序
+        if(colId === 'done') return (b.doneAt || 0) - (a.doneAt || 0);
+        if(a.pri !== b.pri) return a.pri - b.pri;
+        return a.order - b.order;
       });
-      html += '</div></div>';
-
-      html += '<div class="tdacts">';
-      html += '<button class="iconbtn del" data-act="del" title="删除">'
-            + '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>';
-      html += '</div>';
-      html += '</div>';
-    });
-    box.innerHTML = html;
-
-    box.onclick = function(ev){
-      var el = ev.target.closest ? ev.target.closest('[data-tid]') : null;
-      if(!el) return;
-      var id = el.getAttribute('data-tid');
-      var t = tState.todos.filter(function(x){ return x.id === id; })[0];
-      if(!t) return;
-
-      var actEl = ev.target.closest('[data-act]');
-      var act = actEl ? actEl.getAttribute('data-act') : null;
-
-      if(act === 'toggle'){
-        t.done = !t.done;
-        t.doneAt = t.done ? Date.now() : null;
-        todoSave();
-        renderTodo();
-        return;
-      }
-      if(act === 'del'){
-        tState.todos = tState.todos.filter(function(x){ return x.id !== id; });
-        todoSave();
-        renderTodo();
-        return;
-      }
-      if(act === 'edit'){ editTodoInline(t, actEl); return; }
-    };
   }
 
-  /** 双击文案就地改：换成输入框，失焦或回车保存 */
-  function editTodoInline(t, el){
-    var old = el.textContent;
-    var input = document.createElement('input');
-    input.type = 'text';
-    input.value = old;
-    input.style.cssText = 'width:100%;border:1px solid var(--blue);border-radius:6px;'
-                        + 'padding:2px 6px;font-size:13.5px;outline:none;font-family:inherit';
-    el.textContent = '';
-    el.appendChild(input);
-    input.focus();
-    input.select();
+  /* ---------- 渲染 ---------- */
+  function renderTodo(){
+    renderBoard();
+    renderTodoFoot();
+    renderTodoStatus();
+    renderTodoBadge();
+  }
 
-    var finish = function(save){
-      var v = input.value.trim();
-      if(save && v && v !== old){
-        var parsed = parseTodoInput(v);
-        if(parsed.text){
-          t.text = parsed.text;
-          if(parsed.tags.length) t.tags = parsed.tags;
-          if(parsed.due) t.due = parsed.due;
-          todoSave();
-        }
+  /** 侧栏未完成数量 = 前三栏合计 */
+  function renderTodoBadge(){
+    var el = document.getElementById('navTodoCount');
+    if(!el) return;
+    var n = tState.todos.filter(function(t){ return t.status !== 'done'; }).length;
+    if(n > 0){
+      el.textContent = n;
+      el.style.display = '';
+    }else{
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+  }
+
+  function renderBoard(){
+    var board = document.getElementById('tdBoard');
+    if(!board) return;
+
+    var today = todayStr();
+    var html = '';
+
+    COLS.forEach(function(col){
+      var items = colItems(col.id);
+      html += '<div class="col" data-col="' + col.id + '">';
+
+      // 栏头：圆点 + 名称 + 数量 + 悬停出现的加号
+      html += '<div class="colhd">';
+      html += '<span class="dot" style="background:' + col.color + '"></span>';
+      html += '<span class="nm">' + col.name + '</span>';
+      html += '<span class="cnt">' + items.length + '</span>';
+      html += '<button class="add" data-addto="' + col.id + '" title="在这一栏新建">'
+            + '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>';
+      html += '</div>';
+
+      html += '<div class="colbody" data-colbody="' + col.id + '">';
+      if(!items.length){
+        html += '<div class="colnone">'
+              + (col.id === 'done' ? '暂无已完成任务' : '暂无任务，拖卡片到这里')
+              + '</div>';
+      }else{
+        items.forEach(function(t){
+          html += cardHtml(t, col.id, today);
+        });
       }
-      renderTodo();
-    };
-    input.addEventListener('blur', function(){ finish(true); });
-    input.addEventListener('keydown', function(e){
-      if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
-      if(e.key === 'Escape'){ e.preventDefault(); finish(false); }
+      html += '</div>';
+
+      html += '</div>';
     });
+
+    board.innerHTML = html;
+    bindBoardEvents(board);
+  }
+
+  function cardHtml(t, colId, today){
+    var overdue = t.status !== 'done' && t.due && t.due < today;
+    var dueTxt = '';
+    if(t.due){
+      if(t.due === today) dueTxt = '今天到期';
+      else if(overdue) dueTxt = t.due.slice(5) + ' 已逾期';
+      else dueTxt = t.due.slice(5) + ' 到期';
+    }
+
+    var html = '<div class="tcard' + (t.status === 'done' ? ' done' : '') + '"'
+             + ' draggable="true" data-tid="' + esc(t.id) + '">';
+
+    html += '<div class="tx" data-act="edit" title="双击编辑">' + esc(t.text) + '</div>';
+
+    html += '<div class="mt">';
+    html += '<span class="tpri p' + t.pri + '">' + PRI_NAME[t.pri] + '</span>';
+    if(dueTxt){
+      html += '<span class="d' + (overdue ? ' tover' : '') + '">' + esc(dueTxt) + '</span>';
+    }
+    t.tags.forEach(function(tag){
+      html += '<span class="d">#' + esc(tag) + '</span>';
+    });
+    html += '</div>';
+
+    // 悬停出现的删除按钮
+    html += '<div class="tacts">'
+          + '<button class="iconbtn del" data-act="del" title="删除">'
+          + '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>'
+          + '</button></div>';
+
+    html += '</div>';
+    return html;
   }
 
   function renderTodoFoot(){
@@ -2068,7 +2053,7 @@ input{font-family:inherit;font-size:16px}
     if(!foot) return;
 
     var total = tState.todos.length;
-    var done = tState.todos.filter(function(t){ return t.done; }).length;
+    var done = tState.todos.filter(function(t){ return t.status === 'done'; }).length;
 
     if(!total){
       foot.style.display = 'none';
@@ -2085,7 +2070,7 @@ input{font-family:inherit;font-size:16px}
     if(!box) return;
     var wv = window.chrome && window.chrome.webview;
     if(!(wv && wv.postMessage)){
-      box.style.display = 'none';   // 浏览器模式下不废话，标题栏已说明
+      box.style.display = 'none';
       return;
     }
     box.style.display = '';
@@ -2107,35 +2092,234 @@ input{font-family:inherit;font-size:16px}
       + '<span class="st" style="color:var(--green)">已保存</span>';
   }
 
-  /* ---------- 交互 ---------- */
-  function addTodo(){
+  /* ---------- 看板交互：点击 / 编辑 / 拖拽 ---------- */
+  function bindBoardEvents(board){
+    // 单击卡片文字 → 就地编辑（用双击避免和拖拽冲突）
+    board.onclick = function(ev){
+      var addBtn = ev.target.closest('[data-addto]');
+      if(addBtn){
+        quickAddTo(addBtn.getAttribute('data-addto'));
+        return;
+      }
+      var card = ev.target.closest('[data-tid]');
+      if(!card) return;
+      var id = card.getAttribute('data-tid');
+
+      var delBtn = ev.target.closest('[data-act="del"]');
+      if(delBtn){
+        tState.todos = tState.todos.filter(function(x){ return x.id !== id; });
+        todoSave();
+        renderTodo();
+      }
+    };
+
+    board.ondblclick = function(ev){
+      var tx = ev.target.closest('[data-act="edit"]');
+      if(!tx) return;
+      var card = tx.closest('[data-tid]');
+      if(!card) return;
+      var t = tState.todos.filter(function(x){ return x.id === card.getAttribute('data-tid'); })[0];
+      if(t) startEdit(t, tx);
+    };
+
+    // ── 拖拽 ──
+    // 用原生 HTML5 DnD：draggable 属性 + dragstart/dragover/drop。
+    // 比手写 mousedown/mousemove 省事，也不会有 pointer-events 的坑。
+    var dragEl = null;
+
+    board.addEventListener('dragstart', function(ev){
+      var card = ev.target.closest('[data-tid]');
+      if(!card) return;
+      dragEl = card;
+      tState.dragId = card.getAttribute('data-tid');
+      card.classList.add('dragging');
+      // Firefox 必须 setData，否则不触发 drop
+      try{ ev.dataTransfer.setData('text/plain', tState.dragId); }catch(e){}
+      ev.dataTransfer.effectAllowed = 'move';
+    });
+
+    board.addEventListener('dragend', function(){
+      if(dragEl) dragEl.classList.remove('dragging');
+      dragEl = null;
+      tState.dragId = null;
+      var cols = board.querySelectorAll('.col');
+      for(var i = 0; i < cols.length; i++) cols[i].classList.remove('over');
+      var cards = board.querySelectorAll('.tcard');
+      for(var j = 0; j < cards.length; j++){
+        cards[j].classList.remove('dropbefore');
+        cards[j].classList.remove('dropafter');
+      }
+    });
+
+    board.addEventListener('dragover', function(ev){
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = 'move';
+
+      var col = ev.target.closest('.col');
+      var cols = board.querySelectorAll('.col');
+      for(var i = 0; i < cols.length; i++) cols[i].classList.toggle('over', cols[i] === col);
+
+      // 算出插到哪张卡片前/后，给一条指示线
+      var cards = board.querySelectorAll('.tcard');
+      for(var j = 0; j < cards.length; j++){
+        cards[j].classList.remove('dropbefore');
+        cards[j].classList.remove('dropafter');
+      }
+      if(!col) return;
+      var over = ev.target.closest('.tcard');
+      if(over && over !== dragEl && col.contains(over)){
+        var r = over.getBoundingClientRect();
+        var after = (ev.clientY - r.top) > r.height / 2;
+        over.classList.add(after ? 'dropafter' : 'dropbefore');
+      }
+    });
+
+    board.addEventListener('drop', function(ev){
+      ev.preventDefault();
+      var col = ev.target.closest('.col');
+      if(!col || !tState.dragId) return;
+
+      var colId = col.getAttribute('data-col');
+      var t = tState.todos.filter(function(x){ return x.id === tState.dragId; })[0];
+      if(!t) return;
+
+      var over = ev.target.closest('.tcard');
+      var targetId = (over && over !== dragEl) ? over.getAttribute('data-tid') : null;
+
+      moveCard(t, colId, targetId,
+              targetId ? ((ev.clientY - over.getBoundingClientRect().top) > over.getBoundingClientRect().height / 2) : false);
+
+      todoSave(true);
+      renderTodo();
+    });
+  }
+
+  /**
+   * 把卡片 t 移到 colId，如果给了 targetId 就插到那张卡附近。
+   * order 用「取中间值」的方式重排：插到两张卡之间就取它们 order 的平均值，
+   * 这样一次拖动只改一条记录，不用重写整栏。
+   */
+  function moveCard(t, colId, targetId, afterTarget){
+    var oldStatus = t.status;
+    t.status = colId;
+    if(colId === 'done' && oldStatus !== 'done'){ t.doneAt = Date.now(); }
+    if(colId !== 'done'){ t.doneAt = null; }
+
+    var siblings = tState.todos
+      .filter(function(x){ return x.status === colId && x.id !== t.id; })
+      .sort(function(a, b){ return a.order - b.order; });
+
+    if(!targetId){
+      // 没指定位置：放到这一栏最后
+      var last = siblings[siblings.length - 1];
+      t.order = last ? last.order + 10 : 0;
+      return;
+    }
+
+    var idx = -1;
+    for(var i = 0; i < siblings.length; i++){
+      if(siblings[i].id === targetId){ idx = i; break; }
+    }
+    if(idx < 0){ t.order = (siblings.length ? siblings[siblings.length - 1].order + 10 : 0); return; }
+
+    if(afterTarget) idx += 1;   // 插到目标后面
+    var before = siblings[idx - 1];
+    var after = siblings[idx];
+    if(before && after) t.order = (before.order + after.order) / 2;
+    else if(before) t.order = before.order + 10;
+    else if(after) t.order = after.order - 10;
+    else t.order = 0;
+  }
+
+  /** 就地编辑卡片文字 */
+  function startEdit(t, el){
+    var old = t.text;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'tedit';
+    input.value = old;
+    el.textContent = '';
+    el.appendChild(input);
+    input.focus();
+    input.select();
+
+    // 编辑时别让卡片被拖走
+    var card = el.closest('.tcard');
+    if(card) card.setAttribute('draggable', 'false');
+
+    var done = false;
+    var finish = function(save){
+      if(done) return;
+      done = true;
+      if(card) card.setAttribute('draggable', 'true');
+      var v = input.value.trim();
+      if(save && v && v !== old){
+        var parsed = parseTodoInput(v);
+        if(parsed.text){
+          t.text = parsed.text;
+          if(parsed.tags.length) t.tags = parsed.tags;
+          if(parsed.due) t.due = parsed.due;
+          todoSave();
+        }
+      }
+      renderTodo();
+    };
+
+    input.addEventListener('blur', function(){ finish(true); });
+    input.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
+      if(e.key === 'Escape'){ e.preventDefault(); finish(false); }
+      e.stopPropagation();   // 别让 Ctrl+K 之类的全局键处理插手
+    });
+  }
+
+  /** 栏头加号：直接在该栏新建一条，省得再去改状态 */
+  function quickAddTo(colId){
     var input = document.getElementById('tdInput');
-    var priSel = document.getElementById('tdPri');
     var parsed = parseTodoInput(input.value);
     if(!parsed.text){
       input.focus();
+      input.placeholder = '先在输入框写内容，再点栏头的加号';
+      setTimeout(function(){
+        input.placeholder = '要做什么？回车添加，加在「待办」栏（支持 #标签 @12-20）';
+      }, 2200);
       return;
     }
+    addTodoTo(colId);
+  }
+
+  function addTodoTo(colId){
+    var input = document.getElementById('tdInput');
+    var priSel = document.getElementById('tdPri');
+    var parsed = parseTodoInput(input.value);
+    if(!parsed.text){ input.focus(); return; }
+
+    var maxOrder = -1;
+    tState.todos.forEach(function(t){
+      if(t.status === colId && t.order > maxOrder) maxOrder = t.order;
+    });
+
     tState.todos.push({
       id: tid(),
       text: parsed.text,
-      done: false,
+      status: colId || 'todo',
       pri: parseInt(priSel.value, 10) || 2,
       due: parsed.due,
       tags: parsed.tags,
       created: Date.now(),
-      doneAt: null
+      doneAt: (colId === 'done') ? Date.now() : null,
+      order: maxOrder + 10
     });
     input.value = '';
     input.focus();
-    // 添加后切到「未完成」，免得刚加完看不见
-    if(tState.filter === 'done') tState.filter = 'open';
     todoSave(true);
     renderTodo();
   }
 
+  function addTodo(){ addTodoTo('todo'); }
+
   function exportTodos(){
-    var data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), todos: tState.todos }, null, 2);
+    var data = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), todos: tState.todos }, null, 2);
     var blob = new Blob([data], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -2153,10 +2337,10 @@ input{font-family:inherit;font-size:16px}
     document.getElementById('btnTodoExport').addEventListener('click', exportTodos);
 
     document.getElementById('btnTdClear').addEventListener('click', function(){
-      var done = tState.todos.filter(function(t){ return t.done; }).length;
+      var done = tState.todos.filter(function(t){ return t.status === 'done'; }).length;
       if(!done) return;
-      if(!confirm('清除 ' + done + ' 条已完成的事项？此操作不可撤销。')) return;
-      tState.todos = tState.todos.filter(function(t){ return !t.done; });
+      if(!confirm('清除 ' + done + ' 条已完成的任务？此操作不可撤销。')) return;
+      tState.todos = tState.todos.filter(function(t){ return t.status !== 'done'; });
       todoSave(true);
       renderTodo();
     });

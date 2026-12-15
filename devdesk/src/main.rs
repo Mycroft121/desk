@@ -117,9 +117,10 @@ const PROBE_JS: &str = r#"
         out.cardCount  = document.querySelectorAll('#urlGrid .ucard').length;
         out.svcCount   = document.querySelectorAll('#urlGrid .usvc:not(.add)').length;
         out.tagCount   = document.querySelectorAll('#urlTags .utag').length;
-        // 待办清单页
-        out.todoCount  = document.querySelectorAll('#tdList .tditem').length;
-        out.todoBadge  = (document.getElementById('navTodoCount') || {}).textContent;
+        // 任务看板页
+        out.boardCols   = document.querySelectorAll('#tdBoard .col').length;
+        out.boardCards  = document.querySelectorAll('#tdBoard .tcard').length;
+        out.todoBadge   = (document.getElementById('navTodoCount') || {}).textContent;
         out.hasUserBtn = !!document.getElementById('userBtn');
         out.hasBtnLogout = !!document.getElementById('btnLogout');
         out.logoutLabel = (function(){
@@ -160,35 +161,61 @@ const SELFTEST_JS: &str = r#"
         se.value = '';
         se.dispatchEvent(new Event('input', { bubbles: true }));
 
-        // 切到待办清单
+        // 切到任务看板
         var nt = document.getElementById('navTodo');
         if (!nt) { return 'FAIL: 没有 navTodo'; }
         nt.click();
-        snap('点待办清单');
+        snap('点任务看板');
 
-        var todoBefore = document.querySelectorAll('#tdList .tditem').length;
+        var colCount = document.querySelectorAll('#tdBoard .col').length;
+        var colNames = [];
+        var cs = document.querySelectorAll('#tdBoard .col .nm');
+        for (var i = 0; i < cs.length; i++) colNames.push(cs[i].textContent);
 
-        // 加一条：带优先级、标签、日期
+        var todoBefore = document.querySelectorAll('#tdBoard .tcard').length;
+
+        // 加一条：带标签、日期 —— 应落在「待办」栏
         var ti = document.getElementById('tdInput');
-        ti.value = '自检添加的待办 #测试 @12-31';
+        ti.value = '自检添加的任务 #测试 @12-31';
         document.getElementById('btnTdAdd').click();
-        var todoAfterAdd = document.querySelectorAll('#tdList .tditem').length;
-        var addedTxt = (document.querySelector('#tdList .tditem .tdtxt') || {}).textContent;
+        var todoAfterAdd = document.querySelectorAll('#tdBoard .tcard').length;
+        var todoColCount = document.querySelectorAll('#tdBoard .col[data-col="todo"] .tcard').length;
+        var addedTxt = (document.querySelector('#tdBoard .col[data-col="todo"] .tcard .tx') || {}).textContent;
 
-        // 打勾第一条
-        var firstCheck = document.querySelector('#tdList .tditem .tdcheck');
-        if (firstCheck) firstCheck.click();
-        // 打勾后这条会从「未完成」里消失，所以列表应为 0 条，徽标应为空
-        var openAfterDone = document.querySelectorAll('#tdList .tditem').length;
+        // 拖拽：把「待办」栏的卡片拖到「进行中」
+        // 直接派发 dragover/drop，模拟真实的拖放序列
+        var card = document.querySelector('#tdBoard .col[data-col="todo"] .tcard');
+        var targetCol = document.querySelector('#tdBoard .col[data-col="doing"] .colbody');
+        var dragOk = false, dropOk = false;
+        if (card && targetCol) {
+            var dt = new DataTransfer();
+            var evStart = new DragEvent('dragstart', { bubbles: true, dataTransfer: dt });
+            card.dispatchEvent(evStart);
+            dragOk = card.classList.contains('dragging');
+
+            targetCol.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+            targetCol.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+            dropOk = true;
+        }
+        var doingCount = document.querySelectorAll('#tdBoard .col[data-col="doing"] .tcard').length;
+        var todoAfterDrag = document.querySelectorAll('#tdBoard .col[data-col="todo"] .tcard').length;
+        var badgeAfterDrag = (document.getElementById('navTodoCount') || {}).textContent;
+
+        // 再拖到「已完成」
+        var card2 = document.querySelector('#tdBoard .col[data-col="doing"] .tcard');
+        var doneCol = document.querySelector('#tdBoard .col[data-col="done"] .colbody');
+        if (card2 && doneCol) {
+            var dt2 = new DataTransfer();
+            card2.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt2 }));
+            doneCol.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+            doneCol.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+        }
+        var doneCount = document.querySelectorAll('#tdBoard .col[data-col="done"] .tcard').length;
+        var doneStruck = !!document.querySelector('#tdBoard .col[data-col="done"] .tcard.done');
         var badgeAfterDone = (document.getElementById('navTodoCount') || {}).textContent;
 
-        // 切到「已完成」筛选，应该能看到刚打勾的那条
-        var fdone = document.querySelector('#tdFilter [data-f="done"]');
-        if (fdone) fdone.click();
-        var doneViewCount = document.querySelectorAll('#tdList .tditem').length;
-        var doneItemMarked = !!document.querySelector('#tdList .tditem.done');
-        var fopen = document.querySelector('#tdFilter [data-f="open"]');
-        if (fopen) fopen.click();
+        // 进度条文案
+        var progressTxt = (document.getElementById('tdProgressText') || {}).textContent;
 
         // 切回 Token 页
         document.getElementById('navToken').click();
@@ -202,13 +229,21 @@ const SELFTEST_JS: &str = r#"
             svcCount: svcCount,
             tagCount: tagCount,
             afterSearch: afterSearch,
+            colCount: colCount,
+            colNames: colNames,
             todoBefore: todoBefore,
             todoAfterAdd: todoAfterAdd,
+            todoColCount: todoColCount,
             addedTxt: addedTxt,
-            openAfterDone: openAfterDone,
+            dragOk: dragOk,
+            dropOk: dropOk,
+            doingCount: doingCount,
+            todoAfterDrag: todoAfterDrag,
+            badgeAfterDrag: badgeAfterDrag,
+            doneCount: doneCount,
+            doneStruck: doneStruck,
             badgeAfterDone: badgeAfterDone,
-            doneViewCount: doneViewCount,
-            doneItemMarked: doneItemMarked,
+            progressTxt: progressTxt,
             logoutText: (document.getElementById('btnLogout') || {}).textContent
         });
     })()
