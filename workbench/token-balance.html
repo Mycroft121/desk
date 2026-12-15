@@ -221,6 +221,116 @@ input{font-family:inherit;font-size:16px}
   .tab.on{color:var(--blue)}
   .tab svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 }
+
+/* ───────── 多页容器 ───────── */
+.page{display:none}
+.page.on{display:block}
+
+/* ───────── 项目 URL 管理器 ───────── */
+.urlbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.usearch{flex:1;min-width:200px;position:relative}
+.usearch input{
+  width:100%;height:40px;padding:0 12px 0 36px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card);color:var(--ink);outline:none;font-size:13px;
+}
+.usearch input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.usearch svg{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  width:15px;height:15px;fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round;
+}
+.utags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.utag{
+  font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink2);transition:all .15s;
+}
+.utag:hover{border-color:#c7d2fe}
+.utag.on{background:var(--blueSoft);border-color:#bfdbfe;color:var(--blue);font-weight:600}
+
+.usplit{display:flex;gap:16px;align-items:flex-start}
+.uside{width:152px;flex:0 0 152px;position:sticky;top:16px}
+.uh{font-size:10.5px;color:var(--ink3);padding:4px 9px 7px;letter-spacing:.5px}
+.uitem{
+  display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;
+  border-radius:8px;font-size:12.5px;color:var(--ink2);text-align:left;
+  transition:background .15s,color .15s;
+}
+.uitem:hover{background:var(--line2)}
+.uitem.on{background:var(--blueSoft);color:var(--blue);font-weight:600}
+.uitem .cnt{margin-left:auto;font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.uitem.on .cnt{color:var(--blue)}
+
+.ugrid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+.ucard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ucard-hd{
+  display:flex;align-items:center;gap:7px;padding:10px 12px;
+  border-bottom:1px solid var(--line2);background:#fafbfd;
+}
+.ucard-hd .nm{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ucard-hd .cnt{font-size:10px;color:var(--ink3);background:var(--line2);padding:1px 6px;border-radius:5px;flex:0 0 auto}
+.ucard-hd .acts{margin-left:auto;display:flex;gap:1px;opacity:0;transition:opacity .15s}
+.ucard:hover .ucard-hd .acts{opacity:1}
+.iconbtn{width:25px;height:25px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.iconbtn:hover{background:var(--line2)}
+.iconbtn svg{width:13.5px;height:13.5px;fill:none;stroke:var(--ink3);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn.del:hover svg{stroke:var(--red)}
+
+.ucols{display:grid;grid-template-columns:repeat(3,1fr)}
+.ucol{padding:6px 5px 9px;min-width:0}
+.ucol + .ucol{border-left:1px solid var(--line2)}
+.ucol-hd{font-size:10px;font-weight:600;color:var(--ink3);text-align:center;padding:2px 0 5px;letter-spacing:.4px}
+.usvc{
+  display:block;width:100%;text-align:left;padding:5px 6px;border-radius:6px;
+  transition:background .12s;min-height:34px;
+}
+.usvc:hover{background:var(--blueSoft)}
+.usvc .n{display:block;font-size:11.5px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usvc:hover .n{color:var(--blue)}
+.usvc .k{display:block;font-size:9.5px;color:var(--ink3);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usvc.add .n{color:var(--ink3);font-weight:400}
+.ucard-ft{padding:7px 9px;border-top:1px solid var(--line2)}
+.ucard-ft button{
+  width:100%;height:28px;border-radius:6px;font-size:11.5px;color:var(--ink2);
+  display:flex;align-items:center;justify-content:center;gap:4px;
+}
+.ucard-ft button:hover{background:var(--line2);color:var(--blue)}
+.ucard-ft svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+.uempty{
+  grid-column:1/-1;text-align:center;padding:52px 20px;color:var(--ink3);
+  background:var(--card);border:1px dashed var(--line);border-radius:12px;
+}
+.uempty p{margin:0 0 14px;font-size:13px}
+
+/* 弹层 */
+.mask{
+  position:fixed;inset:0;background:rgba(17,24,39,.42);z-index:100;
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.mask.on{display:flex}
+.modal{
+  background:var(--card);border-radius:14px;width:100%;max-width:420px;
+  padding:22px;max-height:88vh;overflow:auto;
+}
+.modal h3{margin:0 0 16px;font-size:15.5px;font-weight:600}
+.fld{display:block;margin-bottom:13px}
+.fld > span{display:block;font-size:12px;color:var(--ink2);margin-bottom:5px}
+.fld input,.fld select{
+  width:100%;height:38px;padding:0 11px;border:1px solid var(--line);border-radius:8px;
+  background:#fff;color:var(--ink);outline:none;font-size:13px;
+}
+.fld input:focus,.fld select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.mfoot .btn{height:36px}
+
+@media (max-width:768px){
+  .usplit{display:block}
+  .uside{width:100%;flex:none;position:static;display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:4px}
+  .uside .uh{display:none}
+  .uitem{width:auto;flex:0 0 auto;white-space:nowrap;border:1px solid var(--line)}
+  .uitem .cnt{margin-left:2px}
+  .ugrid{grid-template-columns:1fr}
+  .ucard-hd .acts{opacity:1}
+}
 </style>
 </head>
 <body>
@@ -240,9 +350,13 @@ input{font-family:inherit;font-size:16px}
     </div>
 
     <div class="nlab">核心</div>
-    <button class="nitem on" id="navToken">
+    <button class="nitem on" id="navToken" data-page="token">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       Token 余额
+    </button>
+    <button class="nitem" id="navUrl" data-page="url">
+      <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      项目 URL
     </button>
 
     <div class="nlab">即将上线</div>
@@ -270,6 +384,8 @@ input{font-family:inherit;font-size:16px}
   </aside>
 
   <main class="main">
+    <!-- ══════════ 页面 1：Token 余额 ══════════ -->
+    <div class="page on" id="pageToken">
     <div class="head">
       <div>
         <h1>Token 余额</h1>
@@ -425,22 +541,72 @@ input{font-family:inherit;font-size:16px}
         注销会清除本机凭据并向阿里云撤销授权，不会删除云端数据，也不影响账户本身。
       </div>
     </div>
+    </div><!-- /pageToken -->
+
+    <!-- ══════════ 页面 2：项目 URL 管理器 ══════════ -->
+    <div class="page" id="pageUrl">
+      <div class="head">
+        <div>
+          <h1>项目 URL 管理</h1>
+          <p>按环境整理各项目的服务地址，点击直接打开</p>
+        </div>
+        <div class="hact">
+          <button class="btn" id="btnUrlExport">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            导出
+          </button>
+          <button class="btn btn-pri" id="btnUrlNew">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            新建项目
+          </button>
+        </div>
+      </div>
+
+      <div class="urlbar">
+        <div class="usearch">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="text" id="urlSearch" placeholder="搜索项目、服务或标签（Ctrl+K）" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="utags" id="urlTags"></div>
+
+      <div class="usplit">
+        <div class="uside">
+          <div class="uh">项目</div>
+          <div id="urlProjects"></div>
+        </div>
+        <div class="ugrid" id="urlGrid"></div>
+      </div>
+    </div><!-- /pageUrl -->
   </main>
 </div>
 
 <div class="tabbar">
-  <button class="tab on">
+  <button class="tab on" data-page="token">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
     Token
+  </button>
+  <button class="tab" data-page="url">
+    <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+    项目 URL
   </button>
   <button class="tab" disabled style="opacity:.45">
     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8"/></svg>
     Jenkins
   </button>
-  <button class="tab" disabled style="opacity:.45">
-    <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
-    AI
-  </button>
+</div>
+
+<!-- 项目 / 服务 编辑弹层 -->
+<div class="mask" id="urlMask">
+  <div class="modal">
+    <h3 id="urlModalTitle">新建项目</h3>
+    <div id="urlModalBody"></div>
+    <div class="mfoot">
+      <button class="btn" id="urlModalCancel">取消</button>
+      <button class="btn btn-pri" id="urlModalOk">保存</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -924,10 +1090,451 @@ input{font-family:inherit;font-size:16px}
     setInterval(function(){
       if(state.loggedIn){ renderReset(); renderBanner(); }
     }, 60000);
+
+    // 侧栏 / 底部 Tab 的页面切换
+    var navs = document.querySelectorAll('[data-page]');
+    for(var i = 0; i < navs.length; i++){
+      navs[i].addEventListener('click', function(){
+        goPage(this.getAttribute('data-page'));
+      });
+    }
+
+    bindUrl();
+  }
+
+  /* ═══════════════════════════════════════════════════
+     页面路由（单 HTML，两个页面靠 class 切换）
+     ═══════════════════════════════════════════════════ */
+  var PAGE_KEY = 'wb_devdesk_page';
+  var curPage = 'token';
+
+  function goPage(name){
+    if(name !== 'token' && name !== 'url') return;
+    curPage = name;
+
+    document.getElementById('pageToken').classList.toggle('on', name === 'token');
+    document.getElementById('pageUrl').classList.toggle('on', name === 'url');
+
+    var navs = document.querySelectorAll('[data-page]');
+    for(var i = 0; i < navs.length; i++){
+      navs[i].classList.toggle('on', navs[i].getAttribute('data-page') === name);
+    }
+    try{ localStorage.setItem(PAGE_KEY, name); }catch(e){}
+    window.scrollTo(0, 0);
+    if(name === 'url') renderUrl();
+  }
+
+  /* ═══════════════════════════════════════════════════
+     项目 URL 管理器
+     数据只存本地 localStorage，不经过 Rust 侧。
+     ═══════════════════════════════════════════════════ */
+  var URL_KEY = 'wb_devdesk_projects_v1';
+  var ENVS = [
+    { id: 'fat', name: 'FAT' },
+    { id: 'pro', name: 'PRO' },
+    { id: 'uat', name: 'UAT' }
+  ];
+  var uState = {
+    projects: [],   // [{id, name, tags:[], services:{fat:[],pro:[],uat:[]}}]
+    filter: 'all',  // 'all' 或标签名
+    search: '',
+    only: null      // 只显示某个项目（null = 全部）
+  };
+
+  function uid(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function urlLoad(){
+    try{
+      var raw = localStorage.getItem(URL_KEY);
+      if(!raw) return false;
+      var d = JSON.parse(raw);
+      if(!d || !Array.isArray(d.projects)) return false;
+      uState.projects = d.projects.map(function(p){
+        return {
+          id: p.id || uid(),
+          name: p.name || '未命名',
+          tags: Array.isArray(p.tags) ? p.tags : [],
+          services: {
+            fat: Array.isArray(p.services && p.services.fat) ? p.services.fat : [],
+            pro: Array.isArray(p.services && p.services.pro) ? p.services.pro : [],
+            uat: Array.isArray(p.services && p.services.uat) ? p.services.uat : []
+          }
+        };
+      });
+      return true;
+    }catch(e){ return false; }
+  }
+
+  function urlSave(){
+    try{
+      localStorage.setItem(URL_KEY, JSON.stringify({ projects: uState.projects }));
+    }catch(e){}
+  }
+
+  /** 首次运行给一份示例数据，让界面不是空的 */
+  function urlSeed(){
+    var mk = function(n, k){ return { name: n, key: k, url: '' }; };
+    uState.projects = [
+      {
+        id: uid(), name: '标签', tags: ['常用'],
+        services: {
+          fat: [mk('FAT','环境入口'), mk('APOLLO',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')],
+          pro: [mk('PRO','环境入口'), mk('APOLLO',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')],
+          uat: [mk('UAT','环境入口'), mk('APOLLO',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')]
+        }
+      },
+      {
+        id: uid(), name: '大丰', tags: ['常用'],
+        services: {
+          fat: [mk('FAT','环境入口'), mk('APOLLO',''), mk('ARCHER',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')],
+          pro: [mk('PRO','环境入口'), mk('APOLLO',''), mk('ARCHER',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')],
+          uat: [mk('UAT','环境入口'), mk('APOLLO',''), mk('ARCHER',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')]
+        }
+      },
+      {
+        id: uid(), name: '凯里', tags: [],
+        services: {
+          fat: [mk('FAT','环境入口'), mk('APOLLO',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')],
+          pro: [mk('PRO','环境入口'), mk('APOLLO',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')],
+          uat: [mk('UAT','环境入口'), mk('APOLLO',''), mk('MOM',''), mk('PAD',''), mk('PDA',''), mk('RANCHER','')]
+        }
+      },
+      {
+        id: uid(), name: '泸州', tags: [],
+        services: {
+          fat: [mk('FAT','环境入口'), mk('APOLLO','')],
+          pro: [mk('PRO','环境入口'), mk('APOLLO','')],
+          uat: [mk('UAT','环境入口'), mk('APOLLO','')]
+        }
+      }
+    ];
+    urlSave();
+  }
+
+  function allTags(){
+    var seen = {}, out = [];
+    uState.projects.forEach(function(p){
+      (p.tags || []).forEach(function(t){
+        if(t && !seen[t]){ seen[t] = 1; out.push(t); }
+      });
+    });
+    return out.sort();
+  }
+
+  function svcCount(p){
+    return ENVS.reduce(function(n, e){
+      return n + ((p.services && p.services[e.id]) ? p.services[e.id].length : 0);
+    }, 0);
+  }
+
+  /** 当前筛选后的项目列表 */
+  function visibleProjects(){
+    var q = uState.search.trim().toLowerCase();
+    return uState.projects.filter(function(p){
+      if(uState.only && p.id !== uState.only) return false;
+      if(uState.filter !== 'all' && (p.tags || []).indexOf(uState.filter) < 0) return false;
+      if(!q) return true;
+      if(p.name.toLowerCase().indexOf(q) >= 0) return true;
+      if((p.tags || []).some(function(t){ return t.toLowerCase().indexOf(q) >= 0; })) return true;
+      // 也搜服务名和链接
+      return ENVS.some(function(e){
+        return ((p.services && p.services[e.id]) || []).some(function(s){
+          return (s.name || '').toLowerCase().indexOf(q) >= 0
+              || (s.url || '').toLowerCase().indexOf(q) >= 0;
+        });
+      });
+    });
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderUrl(){
+    renderUrlTags();
+    renderUrlSide();
+    renderUrlGrid();
+  }
+
+  function renderUrlTags(){
+    var box = document.getElementById('urlTags');
+    if(!box) return;
+    var tags = allTags();
+    // 筛选的标签被删干净了就回到「全部」
+    if(uState.filter !== 'all' && tags.indexOf(uState.filter) < 0) uState.filter = 'all';
+
+    var html = '<button class="utag' + (uState.filter === 'all' ? ' on' : '') + '" data-tag="all">全部 ' + uState.projects.length + '</button>';
+    tags.forEach(function(t){
+      var n = uState.projects.filter(function(p){ return (p.tags || []).indexOf(t) >= 0; }).length;
+      html += '<button class="utag' + (uState.filter === t ? ' on' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + ' ' + n + '</button>';
+    });
+    box.innerHTML = html;
+
+    var btns = box.querySelectorAll('.utag');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].addEventListener('click', function(){
+        uState.filter = this.getAttribute('data-tag');
+        uState.only = null;
+        renderUrl();
+      });
+    }
+  }
+
+  function renderUrlSide(){
+    var box = document.getElementById('urlProjects');
+    if(!box) return;
+    var html = '<button class="uitem' + (uState.only === null ? ' on' : '') + '" data-pid="">'
+             + '<span>全部项目</span><span class="cnt">' + uState.projects.length + '</span></button>';
+
+    uState.projects.forEach(function(p){
+      html += '<button class="uitem' + (uState.only === p.id ? ' on' : '') + '" data-pid="' + esc(p.id) + '">'
+            + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.name) + '</span>'
+            + '<span class="cnt">' + svcCount(p) + '</span></button>';
+    });
+    box.innerHTML = html;
+
+    var btns = box.querySelectorAll('.uitem');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].addEventListener('click', function(){
+        var pid = this.getAttribute('data-pid');
+        uState.only = pid || null;
+        renderUrl();
+      });
+    }
+  }
+
+  function renderUrlGrid(){
+    var grid = document.getElementById('urlGrid');
+    if(!grid) return;
+    var list = visibleProjects();
+
+    if(!list.length){
+      grid.innerHTML = '<div class="uempty"><p>'
+        + (uState.projects.length ? '没有匹配的项目' : '还没有项目，先建一个')
+        + '</p><button class="btn btn-pri" id="btnUrlNewEmpty">新建项目</button></div>';
+      var b = document.getElementById('btnUrlNewEmpty');
+      if(b) b.addEventListener('click', function(){ openProjectModal(null); });
+      return;
+    }
+
+    var html = '';
+    list.forEach(function(p){
+      html += '<div class="ucard" data-pid="' + esc(p.id) + '">';
+      html += '<div class="ucard-hd">';
+      html += '<span class="nm">' + esc(p.name) + '</span>';
+      html += '<span class="cnt">' + svcCount(p) + '</span>';
+      html += '<span class="acts">';
+      html += '<button class="iconbtn" data-act="edit" title="编辑项目"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>';
+      html += '<button class="iconbtn del" data-act="del" title="删除项目"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>';
+      html += '</span></div>';
+
+      html += '<div class="ucols">';
+      ENVS.forEach(function(e){
+        var svcs = (p.services && p.services[e.id]) || [];
+        html += '<div class="ucol"><div class="ucol-hd">' + e.name + '</div>';
+        svcs.forEach(function(s, idx){
+          var hasUrl = !!s.url;
+          html += '<button class="usvc" data-pid="' + esc(p.id) + '" data-env="' + e.id + '" data-idx="' + idx + '"'
+                + ' title="' + (hasUrl ? esc(s.url) : '未设置链接，点击编辑') + '">'
+                + '<span class="n">' + esc(s.name || '未命名') + '</span>'
+                + '<span class="k">' + (hasUrl ? '点击打开' : '未设置') + '</span></button>';
+        });
+        // 环境为空时也留一个添加入口
+        html += '<button class="usvc add" data-pid="' + esc(p.id) + '" data-env="' + e.id + '" data-idx="-1">'
+              + '<span class="n">+ 添加</span></button>';
+        html += '</div>';
+      });
+      html += '</div>';
+
+      html += '<div class="ucard-ft"><button data-act="add-svc" data-pid="' + esc(p.id) + '">'
+            + '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>添加服务</button></div>';
+      html += '</div>';
+    });
+    grid.innerHTML = html;
+
+    // 事件委托：一个监听器处理卡片里的所有点击
+    grid.onclick = function(ev){
+      var btn = ev.target.closest ? ev.target.closest('[data-act],[data-pid]') : null;
+      if(!btn) return;
+      var act = btn.getAttribute('data-act');
+      var pid = btn.getAttribute('data-pid');
+      var p = uState.projects.filter(function(x){ return x.id === pid; })[0];
+
+      if(act === 'edit' && p){ openProjectModal(p); return; }
+      if(act === 'del' && p){ delProject(p); return; }
+      if(act === 'add-svc' && p){ openServiceModal(p, ev.target.closest('[data-env]') ? 'fat' : 'fat', null); return; }
+
+      // 服务格子：有链接直接开，没有就进编辑
+      var env = btn.getAttribute('data-env');
+      var idx = parseInt(btn.getAttribute('data-idx'), 10);
+      if(env && p){
+        var arr = (p.services && p.services[env]) || [];
+        var svc = idx >= 0 ? arr[idx] : null;
+        if(svc && svc.url){ openLink(svc.url); }
+        else { openServiceModal(p, env, svc ? idx : null); }
+      }
+    };
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /** 打开链接：优先走 Rust 的 ShellExecute，浏览器里调试时退回 window.open */
+  function openLink(url){
+    if(!/^https?:\/\//i.test(url)){
+      alert('链接必须以 http:// 或 https:// 开头');
+      return;
+    }
+    var wv = window.chrome && window.chrome.webview;
+    if(wv && wv.postMessage){
+      // 不需要等回复，发出去就行；Rust 侧会 ShellExecute
+      wv.postMessage(JSON.stringify({ id: 'o' + Date.now(), cmd: 'open', url: url }));
+    }else{
+      window.open(url, '_blank', 'noopener');
+    }
+  }
+
+  function delProject(p){
+    if(!confirm('删除项目「' + p.name + '」？其中 ' + svcCount(p) + ' 个服务地址都会一起删掉。')) return;
+    uState.projects = uState.projects.filter(function(x){ return x.id !== p.id; });
+    if(uState.only === p.id) uState.only = null;
+    urlSave();
+    renderUrl();
+  }
+
+  /* ---------- 弹层：项目 / 服务 ---------- */
+  var modalMode = null;   // {type:'project'|'service', project, env, idx}
+
+  function openProjectModal(p){
+    modalMode = { type: 'project', project: p };
+    document.getElementById('urlModalTitle').textContent = p ? '编辑项目' : '新建项目';
+    document.getElementById('urlModalBody').innerHTML =
+      '<label class="fld"><span>项目名称</span><input type="text" id="fName" placeholder="例如 大丰" value="' + esc(p ? p.name : '') + '"></label>'
+      + '<label class="fld"><span>标签（逗号分隔，可留空）</span><input type="text" id="fTags" placeholder="例如 常用, 华东" value="' + esc(p ? (p.tags || []).join(', ') : '') + '"></label>';
+    showMask();
+    setTimeout(function(){ var i = document.getElementById('fName'); if(i) i.focus(); }, 50);
+  }
+
+  function openServiceModal(p, env, idx){
+    var isNew = idx === null || idx === undefined;
+    var cur = isNew ? { name: '', key: '', url: '' } : p.services[env][idx];
+    modalMode = { type: 'service', project: p, env: env, idx: isNew ? null : idx };
+    var envName = (ENVS.filter(function(e){ return e.id === env; })[0] || {}).name || env;
+    document.getElementById('urlModalTitle').textContent = (isNew ? '添加服务 · ' : '编辑服务 · ') + envName;
+    document.getElementById('urlModalBody').innerHTML =
+      '<label class="fld"><span>服务名称</span><input type="text" id="fName" placeholder="例如 APOLLO" value="' + esc(cur.name) + '"></label>'
+      + '<label class="fld"><span>备注（可选）</span><input type="text" id="fKey" placeholder="例如 配置中心" value="' + esc(cur.key || '') + '"></label>'
+      + '<label class="fld"><span>链接</span><input type="text" id="fUrl" placeholder="https://..." value="' + esc(cur.url || '') + '"></label>';
+    showMask();
+    setTimeout(function(){ var i = document.getElementById('fName'); if(i) i.focus(); }, 50);
+  }
+
+  function showMask(){
+    document.getElementById('urlMask').classList.add('on');
+  }
+  function hideMask(){
+    document.getElementById('urlMask').classList.remove('on');
+    modalMode = null;
+  }
+
+  function saveModal(){
+    if(!modalMode) return;
+
+    if(modalMode.type === 'project'){
+      var name = (document.getElementById('fName').value || '').trim();
+      if(!name){ alert('项目名称不能为空'); return; }
+      var tags = (document.getElementById('fTags').value || '')
+        .split(/[,，]/).map(function(s){ return s.trim(); })
+        .filter(function(s){ return !!s; });
+
+      if(modalMode.project){
+        modalMode.project.name = name;
+        modalMode.project.tags = tags;
+      }else{
+        uState.projects.push({
+          id: uid(), name: name, tags: tags,
+          services: { fat: [], pro: [], uat: [] }
+        });
+      }
+    }else{
+      var sname = (document.getElementById('fName').value || '').trim();
+      if(!sname){ alert('服务名称不能为空'); return; }
+      var svc = {
+        name: sname,
+        key: (document.getElementById('fKey').value || '').trim(),
+        url: (document.getElementById('fUrl').value || '').trim()
+      };
+      if(svc.url && !/^https?:\/\//i.test(svc.url)){
+        alert('链接必须以 http:// 或 https:// 开头');
+        return;
+      }
+      var p = modalMode.project;
+      var env = modalMode.env;
+      if(!p.services[env]) p.services[env] = [];
+      if(modalMode.idx === null) p.services[env].push(svc);
+      else p.services[env][modalMode.idx] = svc;
+    }
+
+    urlSave();
+    hideMask();
+    renderUrl();
+  }
+
+  function exportUrls(){
+    var data = JSON.stringify({ exportedAt: new Date().toISOString(), projects: uState.projects }, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'project-urls-' + fmtDate(Date.now()) + '.json';
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function bindUrl(){
+    document.getElementById('btnUrlNew').addEventListener('click', function(){ openProjectModal(null); });
+    document.getElementById('btnUrlExport').addEventListener('click', exportUrls);
+    document.getElementById('urlModalCancel').addEventListener('click', hideMask);
+    document.getElementById('urlModalOk').addEventListener('click', saveModal);
+    document.getElementById('urlMask').addEventListener('click', function(e){
+      if(e.target === this) hideMask();
+    });
+
+    var search = document.getElementById('urlSearch');
+    search.addEventListener('input', function(){
+      uState.search = this.value || '';
+      renderUrlGrid();
+    });
+
+    document.addEventListener('keydown', function(e){
+      // Ctrl+K 聚焦搜索
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){
+        if(curPage !== 'url') return;
+        e.preventDefault();
+        search.focus();
+      }
+      if(e.key === 'Escape' && document.getElementById('urlMask').classList.contains('on')){
+        hideMask();
+      }
+      // 弹层里回车直接保存
+      if(e.key === 'Enter' && document.getElementById('urlMask').classList.contains('on')){
+        if(e.target && e.target.tagName === 'INPUT'){ e.preventDefault(); saveModal(); }
+      }
+    });
   }
 
   /* ---------- 启动 ---------- */
   function boot(){
+    // 项目 URL 数据是纯本地的，先加载好，切页时直接有内容
+    if(!urlLoad()) urlSeed();
+    renderUrl();
+
+    // 恢复上次停留在哪一页
+    try{
+      var last = localStorage.getItem(PAGE_KEY);
+      if(last === 'url' || last === 'token') goPage(last);
+      else goPage('token');
+    }catch(e){ goPage('token'); }
+
     // 先用缓存把界面点亮，避免白屏闪烁
     cacheLoad();
     refreshAll();

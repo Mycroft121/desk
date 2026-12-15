@@ -234,6 +234,23 @@ pub fn handle(raw: &str) -> Option<(String, bool, String)> {
             (true, serde_json::json!({ "ok": true }).to_string())
         }
 
+        // 用系统默认浏览器打开链接。
+        // 页面里的 window.open 在 WebView2 里会被拦，也不该在应用窗口内导航，
+        // 所以统一交给 Rust 侧 ShellExecute。
+        "open" => {
+            let url = v["url"].as_str().unwrap_or("").trim();
+            // 只放行 http/https，避免被拼出 file:// 或 javascript: 之类的地址
+            if url.starts_with("http://") || url.starts_with("https://") {
+                crate::open_url(url);
+                (true, serde_json::json!({ "ok": true }).to_string())
+            } else {
+                (
+                    false,
+                    serde_json::json!({ "error": "只支持 http/https 链接" }).to_string(),
+                )
+            }
+        }
+
         _ => (false, serde_json::json!({ "error": "未知命令" }).to_string()),
     };
 

@@ -97,16 +97,24 @@ const PROBE_JS: &str = r#"
         out.used   = u ? u.textContent : null;
         out.reset  = d ? d.textContent : null;
         try { out.ls = localStorage.length + ' keys'; } catch(e) { out.ls = 'ERR:' + e.name; }
-        // 页面结构自检：单页结构，账号卡内嵌在额度卡下面
-        function vis(id){ var e = document.getElementById(id); return e ? (e.style.display === 'none' ? 'hidden' : 'show') : 'X'; }
-        out.gate    = vis('gate');      // 未登录时 show
-        out.main    = vis('mainCard');  // 已登录时 show
-        out.accCard = vis('accCard');   // 已登录时 show（账号信息，不单独开页）
+        // 页面结构自检：两个页面（Token 余额 / 项目 URL）
+        function vis(id){ var e = document.getElementById(id); return e ? (e.classList.contains('on') ? 'on' : 'off') : 'X'; }
+        out.pageToken = vis('pageToken');
+        out.pageUrl   = vis('pageUrl');
+        out.hasNavUrl = !!document.getElementById('navUrl');
+        // 账号卡（内嵌在 Token 页）
+        function disp(id){ var e = document.getElementById(id); return e ? (e.style.display === 'none' ? 'hidden' : 'show') : 'X'; }
+        out.gate    = disp('gate');
+        out.main    = disp('mainCard');
+        out.accCard = disp('accCard');
         out.accName = (document.getElementById('accName') || {}).textContent;
-        out.accUid  = (document.getElementById('accUid')  || {}).textContent;
         out.accQuota= (document.getElementById('accQuota')|| {}).textContent;
-        out.hasNavAccount = !!document.getElementById('navAccount'); // 应为 false：不再有独立页
-        out.pageCount = document.querySelectorAll('.page').length;    // 应为 0
+        // 项目 URL 页渲染情况
+        out.projCount  = document.querySelectorAll('#urlProjects .uitem').length;
+        out.cardCount  = document.querySelectorAll('#urlGrid .ucard').length;
+        out.svcCount   = document.querySelectorAll('#urlGrid .usvc:not(.add)').length;
+        out.tagCount   = document.querySelectorAll('#urlTags .utag').length;
+        out.hasNavAccount = !!document.getElementById('navAccount');
         out.hasUserBtn = !!document.getElementById('userBtn');
         out.hasBtnLogout = !!document.getElementById('btnLogout');
         out.logoutLabel = (function(){
@@ -117,41 +125,62 @@ const PROBE_JS: &str = r#"
     })()
 "#;
 
-/// 自检脚本：真实走一遍点击，验证单页结构下账号卡是否正常。
+/// 自检脚本：真实走一遍点击，验证两个页面切换和项目 URL 页渲染。
 /// 只在设置了 DEVDESK_SELFTEST=1 时执行，正常使用不会跑。
 const SELFTEST_JS: &str = r#"
     (function(){
         var log = [];
         var errs = [];
         window.addEventListener('error', function(e){ errs.push(e.message); });
-        function vis(id){ var e = document.getElementById(id); return e ? (e.style.display === 'none' ? 'hidden' : 'show') : 'X'; }
+        function on(id){ var e = document.getElementById(id); return e ? (e.classList.contains('on') ? 'on' : 'off') : 'X'; }
         function snap(tag){
-            log.push(tag + ' => gate:' + vis('gate') + ' main:' + vis('mainCard') + ' acc:' + vis('accCard'));
+            log.push(tag + ' => token:' + on('pageToken') + ' url:' + on('pageUrl'));
         }
         snap('初始');
 
-        // 点侧栏底部账号按钮：应滚动定位，不跳页（页面本来就只有一页）
-        var ub = document.getElementById('userBtn');
-        if (!ub) { return 'FAIL: 没有 userBtn'; }
-        ub.click();
-        snap('点底部账号按钮');
+        // 切到项目 URL 页
+        var nu = document.getElementById('navUrl');
+        if (!nu) { return 'FAIL: 没有 navUrl'; }
+        nu.click();
+        snap('点项目URL');
 
-        // 单页结构校验：残留的页面容器应该为 0，否则说明旧版 HTML 还在
-        var pageCount = document.querySelectorAll('.page').length;
-        var navAccount = !!document.getElementById('navAccount');
+        var projCount = document.querySelectorAll('#urlProjects .uitem').length;
+        var cardCount = document.querySelectorAll('#urlGrid .ucard').length;
+        var svcCount  = document.querySelectorAll('#urlGrid .usvc:not(.add)').length;
+        var tagCount  = document.querySelectorAll('#urlTags .utag').length;
 
-        var lo = document.getElementById('btnLogout');
-        var loText = lo ? lo.textContent.trim() : 'X';
+        // 搜索过滤：应该能筛掉一部分
+        var se = document.getElementById('urlSearch');
+        var beforeSearch = cardCount;
+        se.value = '大丰';
+        se.dispatchEvent(new Event('input', { bubbles: true }));
+        var afterSearch = document.querySelectorAll('#urlGrid .ucard').length;
+        se.value = '';
+        se.dispatchEvent(new Event('input', { bubbles: true }));
+        var afterClear = document.querySelectorAll('#urlGrid .ucard').length;
+
+        // 打开「新建项目」弹层再关掉，验证交互不报错
+        document.getElementById('btnUrlNew').click();
+        var maskOpen = document.getElementById('urlMask').classList.contains('on');
+        document.getElementById('urlModalCancel').click();
+        var maskClosed = !document.getElementById('urlMask').classList.contains('on');
+
+        // 切回 Token 页
+        var nt = document.getElementById('navToken');
+        nt.click();
+        snap('切回Token');
 
         return JSON.stringify({
             steps: log,
             errs: errs,
-            pageCount: pageCount,
-            navAccount: navAccount,
-            logoutText: loText,
-            accName: (document.getElementById('accName') || {}).textContent,
-            accUid: (document.getElementById('accUid') || {}).textContent,
-            accQuota: (document.getElementById('accQuota') || {}).textContent
+            projCount: projCount,
+            cardCount: cardCount,
+            svcCount: svcCount,
+            tagCount: tagCount,
+            search: beforeSearch + '->' + afterSearch + '->' + afterClear,
+            maskOpen: maskOpen,
+            maskClosed: maskClosed,
+            logoutText: (document.getElementById('btnLogout') || {}).textContent
         });
     })()
 "#;
