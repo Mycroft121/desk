@@ -17,6 +17,7 @@
 mod auth;
 mod bridge;
 mod http;
+mod store;
 
 use std::cell::RefCell;
 use std::ffi::OsStr;
@@ -639,9 +640,14 @@ fn register_message_bridge(core: ICoreWebView2) {
             }
             log(&format!("[msg] cmd={} id={}", cmd, id));
 
+            // 必须把整个 inner 原样传下去，不能只挑 id 和 cmd。
+            // 之前这里重新拼了一个只有 id/cmd 的 JSON，导致 projects.save 的
+            // data 字段在到达 handle() 之前就被丢掉了——保存一直失败，
+            // 而日志里看不出任何线索，因为 cmd 是对的、id 也是对的。
+            let full = inner.to_string();
+
             std::thread::spawn(move || {
-                let msg = serde_json::json!({ "id": id, "cmd": cmd }).to_string();
-                match bridge::handle(&msg) {
+                match bridge::handle(&full) {
                     Some((id, ok, payload)) => bridge::reply(&id, ok, &payload),
                     None => bridge::reply(&id, false, "{\"error\":\"消息格式错误\"}"),
                 }

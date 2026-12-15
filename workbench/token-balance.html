@@ -301,6 +301,22 @@ input{font-family:inherit;font-size:16px}
 }
 .uempty p{margin:0 0 14px;font-size:13px}
 
+/* 数据文件状态条 */
+.ustatus{
+  display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink3);
+  margin:-6px 0 14px;padding:7px 11px;border-radius:8px;
+  background:var(--line2);border:1px solid transparent;
+}
+.ustatus svg{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:var(--ink3);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ustatus .p{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--ink2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.ustatus .st{flex:0 0 auto;font-weight:500}
+.ustatus.saving{background:#fffbeb;border-color:#fcd34d}
+.ustatus.saving svg,.ustatus.saving .st{stroke:var(--amber);color:var(--amber)}
+.ustatus.err{background:#fef2f2;border-color:#fecaca}
+.ustatus.err svg,.ustatus.err .st{stroke:var(--red);color:var(--red)}
+.ustatus.err .p{color:#b91c1c}
+
 /* 弹层 */
 .mask{
   position:fixed;inset:0;background:rgba(17,24,39,.42);z-index:100;
@@ -571,6 +587,8 @@ input{font-family:inherit;font-size:16px}
 
       <div class="utags" id="urlTags"></div>
 
+      <div class="ustatus" id="urlStatus"></div>
+
       <div class="usplit">
         <div class="uside">
           <div class="uh">项目</div>
@@ -652,8 +670,9 @@ input{font-family:inherit;font-size:16px}
   /**
    * 调 Rust 侧命令。拿不到桥（在普通浏览器里打开时）就降级：
    * 只显示 localStorage 里上次缓存的数字，并提示需要桌面客户端。
+   * extra 里的字段会一起带给 Rust 侧（比如 projects.save 要带 data）。
    */
-  function call(cmd, timeoutMs){
+  function call(cmd, timeoutMs, extra){
     return new Promise(function(resolve, reject){
       var wv = window.chrome && window.chrome.webview;
       if(!wv || !wv.postMessage){
@@ -671,7 +690,9 @@ input{font-family:inherit;font-size:16px}
         ok: function(p){ clearTimeout(timer); resolve(p); },
         fail: function(e){ clearTimeout(timer); reject(new Error(e)); }
       };
-      wv.postMessage(JSON.stringify({ id: id, cmd: cmd }));
+      var msg = { id: id, cmd: cmd };
+      if(extra) for(var k in extra){ if(k !== 'id' && k !== 'cmd') msg[k] = extra[k]; }
+      wv.postMessage(JSON.stringify(msg));
     });
   }
 
@@ -1126,9 +1147,10 @@ input{font-family:inherit;font-size:16px}
 
   /* ═══════════════════════════════════════════════════
      项目 URL 管理器
-     数据只存本地 localStorage，不经过 Rust 侧。
+     数据存 %LOCALAPPDATA%\DevDesk\projects.json（跟 auth.json 同目录），
+     经 Rust 侧读写。localStorage 只留一份只读缓存，用于桥不可用时先点亮界面。
      ═══════════════════════════════════════════════════ */
-  var URL_KEY = 'wb_devdesk_projects_v1';
+  var URL_KEY = 'wb_devdesk_projects_v1';   // 仅浏览器模式下的兜底缓存
   var ENVS = [
     { id: 'fat', name: 'FAT' },
     { id: 'pro', name: 'PRO' },
@@ -1138,37 +1160,90 @@ input{font-family:inherit;font-size:16px}
     projects: [],   // [{id, name, tags:[], services:{fat:[],pro:[],uat:[]}}]
     filter: 'all',  // 'all' 或标签名
     search: '',
-    only: null      // 只显示某个项目（null = 全部）
+    only: null,     // 只显示某个项目（null = 全部）
+    filePath: '',   // projects.json 的实际路径，界面上显示
+    dirty: false,   // 有没有未落盘的改动
+    saveTimer: null
   };
 
   function uid(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
-  function urlLoad(){
-    try{
-      var raw = localStorage.getItem(URL_KEY);
-      if(!raw) return false;
-      var d = JSON.parse(raw);
-      if(!d || !Array.isArray(d.projects)) return false;
-      uState.projects = d.projects.map(function(p){
-        return {
-          id: p.id || uid(),
-          name: p.name || '未命名',
-          tags: Array.isArray(p.tags) ? p.tags : [],
-          services: {
-            fat: Array.isArray(p.services && p.services.fat) ? p.services.fat : [],
-            pro: Array.isArray(p.services && p.services.pro) ? p.services.pro : [],
-            uat: Array.isArray(p.services && p.services.uat) ? p.services.uat : []
-          }
-        };
-      });
-      return true;
-    }catch(e){ return false; }
+  /** 把外部数据规整成内部结构，字段缺失一律补默认值 */
+  function normalizeProjects(list){
+    return (Array.isArray(list) ? list : []).map(function(p){
+      return {
+        id: p.id || uid(),
+        name: p.name || '未命名',
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        services: {
+          fat: Array.isArray(p.services && p.services.fat) ? p.services.fat : [],
+          pro: Array.isArray(p.services && p.services.pro) ? p.services.pro : [],
+          uat: Array.isArray(p.services && p.services.uat) ? p.services.uat : []
+        }
+      };
+    });
   }
 
-  function urlSave(){
-    try{
-      localStorage.setItem(URL_KEY, JSON.stringify({ projects: uState.projects }));
-    }catch(e){}
+  /**
+   * 从 projects.json 加载。桥不可用（浏览器里调试）时退回 localStorage，
+   * 这样在浏览器里也能看界面，只是改动不会落盘。
+   */
+  function urlLoad(){
+    return call('projects.load', 8000).then(function(p){
+      uState.projects = normalizeProjects(p && p.projects);
+      uState.filePath = (p && p.path) || '';
+      // 文件不存在（首次运行）→ 灌一份示例数据
+      // urlSeed() 内部已经落盘了，这里不要再调一次，否则两个保存同时发出去
+      if(!uState.projects.length){
+        urlSeed();
+      }
+    }).catch(function(e){
+      if(e.message !== 'NO_BRIDGE'){
+        // 文件损坏之类：别静默吞掉，提示用户，同时给空列表让他能继续用
+        console.error('加载 projects.json 失败:', e.message);
+        uState.loadError = e.message;
+      }
+      // 浏览器模式或读取失败：退回本地缓存
+      try{
+        var raw = localStorage.getItem(URL_KEY);
+        if(raw){
+          var d = JSON.parse(raw);
+          uState.projects = normalizeProjects(d && d.projects);
+        }
+      }catch(_){}
+      if(!uState.projects.length) urlSeed();
+    });
+  }
+
+  /** 落盘。immediate=true 立刻写，否则合并 400ms 内的连续改动 */
+  function urlSave(immediate){
+    var doSave = function(){
+      var payload = JSON.stringify({ version: 1, projects: uState.projects });
+
+      // 浏览器模式下没有桥，只能写 localStorage（界面会提示这是临时状态）
+      var wv = window.chrome && window.chrome.webview;
+      if(!wv || !wv.postMessage){
+        try{ localStorage.setItem(URL_KEY, payload); }catch(e){}
+        return;
+      }
+
+      uState.dirty = true;
+      renderUrlStatus();
+      call('projects.save', 15000, { data: payload }).then(function(p){
+        uState.dirty = false;
+        uState.saveError = null;
+        if(p && p.path) uState.filePath = p.path;
+        renderUrlStatus();
+      }).catch(function(e){
+        uState.dirty = true;
+        uState.saveError = e.message;
+        renderUrlStatus();
+      });
+    };
+
+    if(immediate){ doSave(); return; }
+    if(uState.saveTimer) clearTimeout(uState.saveTimer);
+    uState.saveTimer = setTimeout(doSave, 400);
   }
 
   /** 首次运行给一份示例数据，让界面不是空的 */
@@ -1208,7 +1283,8 @@ input{font-family:inherit;font-size:16px}
         }
       }
     ];
-    urlSave();
+    // 种子数据立刻落盘，别让用户以为界面上的东西已经存好了
+    urlSave(true);
   }
 
   function allTags(){
@@ -1248,9 +1324,49 @@ input{font-family:inherit;font-size:16px}
 
   /* ---------- 渲染 ---------- */
   function renderUrl(){
+    renderUrlStatus();
     renderUrlTags();
     renderUrlSide();
     renderUrlGrid();
+  }
+
+  /** 数据文件状态：路径 + 保存结果，让用户知道东西存哪了 */
+  function renderUrlStatus(){
+    var box = document.getElementById('urlStatus');
+    if(!box) return;
+
+    var wv = window.chrome && window.chrome.webview;
+    var hasBridge = !!(wv && wv.postMessage);
+
+    if(!hasBridge){
+      box.className = 'ustatus saving';
+      box.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/>'
+        + '<circle cx="12" cy="12" r="9"/></svg>'
+        + '<span class="p">浏览器模式：改动只存本地缓存，不写文件</span>'
+        + '<span class="st">未落盘</span>';
+      return;
+    }
+
+    if(uState.saveError){
+      box.className = 'ustatus err';
+      box.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>'
+        + '<span class="p">' + esc(uState.saveError) + '</span>'
+        + '<span class="st">保存失败</span>';
+      return;
+    }
+
+    if(uState.dirty){
+      box.className = 'ustatus saving';
+      box.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+        + '<span class="p">' + esc(uState.filePath || 'projects.json') + '</span>'
+        + '<span class="st">保存中</span>';
+      return;
+    }
+
+    box.className = 'ustatus';
+    box.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>'
+      + '<span class="p">' + esc(uState.filePath || 'projects.json') + '</span>'
+      + '<span class="st" style="color:var(--green)">已保存</span>';
   }
 
   function renderUrlTags(){
@@ -1480,12 +1596,16 @@ input{font-family:inherit;font-size:16px}
     renderUrl();
   }
 
+  /**
+   * 导出备份。数据本来就存在 projects.json 里，这里再做一份下载，
+   * 是为了换机器/重装时能带走，也方便手改。
+   */
   function exportUrls(){
-    var data = JSON.stringify({ exportedAt: new Date().toISOString(), projects: uState.projects }, null, 2);
+    var data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), projects: uState.projects }, null, 2);
     var blob = new Blob([data], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'project-urls-' + fmtDate(Date.now()) + '.json';
+    a.download = 'projects-' + fmtDate(Date.now()) + '.json';
     a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
   }
@@ -1524,16 +1644,18 @@ input{font-family:inherit;font-size:16px}
 
   /* ---------- 启动 ---------- */
   function boot(){
-    // 项目 URL 数据是纯本地的，先加载好，切页时直接有内容
-    if(!urlLoad()) urlSeed();
-    renderUrl();
-
     // 恢复上次停留在哪一页
     try{
       var last = localStorage.getItem(PAGE_KEY);
       if(last === 'url' || last === 'token') goPage(last);
       else goPage('token');
     }catch(e){ goPage('token'); }
+
+    // 项目 URL 数据从 projects.json 读（异步），读到再重绘
+    urlLoad().then(function(){
+      uState.loadError = null;
+      renderUrl();
+    });
 
     // 先用缓存把界面点亮，避免白屏闪烁
     cacheLoad();

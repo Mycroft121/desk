@@ -251,6 +251,42 @@ pub fn handle(raw: &str) -> Option<(String, bool, String)> {
             }
         }
 
+        // 项目 URL 数据：读写 %LOCALAPPDATA%\DevDesk\projects.json
+        // 前端只传/取 JSON 字符串，结构由前端自己管，Rust 侧不关心字段含义。
+        "projects.load" => match crate::store::load_projects() {
+            Ok(s) => (true, s),
+            Err(e) => (false, serde_json::json!({ "error": e }).to_string()),
+        },
+
+        "projects.save" => {
+            let data = v["data"].as_str().unwrap_or("");
+            crate::log(&format!(
+                "[projects.save] 收到 {} 字节，data 字段类型={}",
+                data.len(),
+                if v["data"].is_null() { "null" } else { "string" }
+            ));
+            match crate::store::save_projects(data) {
+                Ok(()) => (
+                    true,
+                    serde_json::json!({
+                        "ok": true,
+                        "path": crate::store::projects_file_hint(),
+                    })
+                    .to_string(),
+                ),
+                Err(e) => {
+                    crate::log(&format!("[projects.save] 失败: {}", e));
+                    (false, serde_json::json!({ "error": e }).to_string())
+                }
+            }
+        }
+
+        // 让页面知道数据文件在哪，界面上要给用户看
+        "projects.path" => (
+            true,
+            serde_json::json!({ "path": crate::store::projects_file_hint() }).to_string(),
+        ),
+
         _ => (false, serde_json::json!({ "error": "未知命令" }).to_string()),
     };
 
