@@ -121,6 +121,20 @@ const PROBE_JS: &str = r#"
         out.boardCols   = document.querySelectorAll('#tdBoard .col').length;
         out.boardCards  = document.querySelectorAll('#tdBoard .tcard').length;
         out.todoBadge   = (document.getElementById('navTodoCount') || {}).textContent;
+        // 回收站 / 归档 / 管理 三个入口
+        out.hasManage   = !!document.getElementById('btnTdManage');
+        out.hasArchive  = !!document.getElementById('btnTdArchive');
+        out.hasTrash    = !!document.getElementById('btnTdTrash');
+        out.archCount   = (document.getElementById('tdArchCount') || {}).textContent;
+        out.trashCount  = (document.getElementById('tdTrashCount') || {}).textContent;
+        // 三个弹层都在页面里（默认关闭）
+        out.masks = ['tdEditMask','tdManageMask','tdRecMask'].map(function(id){
+            var e = document.getElementById(id);
+            return e ? (e.classList.contains('on') ? 'open' : 'shut') : 'X';
+        }).join(',');
+        // 卡片上的边框告警计数
+        out.dueToday = document.querySelectorAll('#tdBoard .tcard.due-today').length;
+        out.dueOver  = document.querySelectorAll('#tdBoard .tcard.due-over').length;
         out.hasUserBtn = !!document.getElementById('userBtn');
         out.hasBtnLogout = !!document.getElementById('btnLogout');
         out.logoutLabel = (function(){
@@ -217,6 +231,103 @@ const SELFTEST_JS: &str = r#"
         // 进度条文案
         var progressTxt = (document.getElementById('tdProgressText') || {}).textContent;
 
+        // ── 新增功能自检 ──
+        // 1) 管理弹层：建一个「项目」，看卡片上能不能选到
+        document.getElementById('btnTdManage').click();
+        var manageOpen = document.getElementById('tdManageMask').classList.contains('on');
+        var manageTabs = document.querySelectorAll('#tdManageTabs button').length;
+
+        // 三个 tab 逐一点开，确认都能渲染出表单
+        var tabOk = [];
+        var tabBtns = document.querySelectorAll('#tdManageTabs button');
+        for (var ti2 = 0; ti2 < tabBtns.length; ti2++) {
+            tabBtns[ti2].click();
+            tabOk.push(!!document.getElementById('mfName'));
+        }
+        // 停回「项目」页签再建一条
+        document.querySelector('#tdManageTabs button[data-tab="proj"]').click();
+        var mname = document.getElementById('mfName');
+        mname.value = '自检项目';
+        document.getElementById('mfAdd').click();
+        var projRows = document.querySelectorAll('#tdManageBody .mlist .row').length;
+        // 建完切到标签页签，确认刚才的标签也被收进字典了
+        document.querySelector('#tdManageTabs button[data-tab="tag"]').click();
+        var tagRows = document.querySelectorAll('#tdManageBody .mlist .row').length;
+        document.getElementById('tdManageClose').click();
+        var manageClosed = !document.getElementById('tdManageMask').classList.contains('on');
+
+        // 2) 编辑弹层：双击卡片打开，改项目 / 加标签 / 设当天日期
+        var firstCard = document.querySelector('#tdBoard .col[data-col="todo"] .tcard');
+        var editOpened = false, hasProjSel = false, hasTagPick = false;
+        if (firstCard) {
+            firstCard.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+            editOpened = document.getElementById('tdEditMask').classList.contains('on');
+            hasProjSel = !!document.getElementById('efProj') && document.getElementById('efProj').options.length > 1;
+            hasTagPick = document.querySelectorAll('#efTags .tg').length > 0;
+
+            // 选项目、勾一个标签、把截止日期设成今天
+            var ps = document.getElementById('efProj');
+            if (ps && ps.options.length > 1) ps.selectedIndex = 1;
+            var tg1 = document.querySelector('#efTags .tg');
+            if (tg1) tg1.click();
+            var today = new Date();
+            var mm = today.getMonth() + 1, dd = today.getDate();
+            var todayIso = today.getFullYear() + '-' + (mm < 10 ? '0' + mm : mm) + '-' + (dd < 10 ? '0' + dd : dd);
+            document.getElementById('efDue').value = todayIso;
+            document.getElementById('tdEditOk').click();
+        }
+        var editClosed = !document.getElementById('tdEditMask').classList.contains('on');
+        // 当天到期 → 卡片应有 due-today 类（黄框）
+        var todayCard = document.querySelector('#tdBoard .tcard.due-today');
+        var dueTodayOk = !!todayCard;
+        var hasProjChip = document.querySelectorAll('#tdBoard .tcard .chip').length > 0;
+
+        // 3) 归档：把已完成栏的卡片归档，看板里应少一张
+        var doneCardBtn = document.querySelector('#tdBoard .col[data-col="done"] [data-act="arch"]');
+        var doneBeforeArch = document.querySelectorAll('#tdBoard .col[data-col="done"] .tcard').length;
+        if (doneCardBtn) doneCardBtn.click();
+        var doneAfterArch = document.querySelectorAll('#tdBoard .col[data-col="done"] .tcard').length;
+        var archCount = (document.getElementById('tdArchCount') || {}).textContent;
+
+        // 打开归档列表，确认能列出来并取消归档
+        document.getElementById('btnTdArchive').click();
+        var archRows = document.querySelectorAll('#tdRecBody .rc').length;
+        var unarchBtn = document.querySelector('#tdRecBody [data-rec="unarch"]');
+        if (unarchBtn) unarchBtn.click();
+        var doneAfterUnarch = document.querySelectorAll('#tdBoard .col[data-col="done"] .tcard').length;
+        document.getElementById('tdRecClose').click();
+
+        // 4) 回收站：删一张 → 回收站里有 → 恢复 → 回看板
+        var cardsBeforeDel = document.querySelectorAll('#tdBoard .tcard').length;
+        var victim = document.querySelector('#tdBoard .col[data-col="todo"] .tcard');
+        var victimId = victim ? victim.getAttribute('data-tid') : null;
+        if (victim) {
+            var db = victim.querySelector('[data-act="del"]');
+            if (db) db.click();
+        }
+        var cardsAfterDel = document.querySelectorAll('#tdBoard .tcard').length;
+        var trashCount = (document.getElementById('tdTrashCount') || {}).textContent;
+
+        document.getElementById('btnTdTrash').click();
+        var trashRows = document.querySelectorAll('#tdRecBody .rc').length;
+        var recBtn = document.querySelector('#tdRecBody [data-rec="restore"]');
+        if (recBtn) recBtn.click();
+        var cardsAfterRestore = document.querySelectorAll('#tdBoard .tcard').length;
+        document.getElementById('tdRecClose').click();
+
+        // 5) 逾期红框：把某张卡的截止日期改成昨天
+        var y = new Date(Date.now() - 86400000);
+        var ym = y.getMonth() + 1, yd = y.getDate();
+        var yesterday = y.getFullYear() + '-' + (ym < 10 ? '0' + ym : ym) + '-' + (yd < 10 ? '0' + yd : yd);
+        var anyCard = document.querySelector('#tdBoard .tcard');
+        var overOk = false;
+        if (anyCard) {
+            anyCard.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+            document.getElementById('efDue').value = yesterday;
+            document.getElementById('tdEditOk').click();
+            overOk = !!document.querySelector('#tdBoard .tcard.due-over');
+        }
+
         // 切回 Token 页
         document.getElementById('navToken').click();
         snap('切回Token');
@@ -244,6 +355,30 @@ const SELFTEST_JS: &str = r#"
             doneStruck: doneStruck,
             badgeAfterDone: badgeAfterDone,
             progressTxt: progressTxt,
+            manageOpen: manageOpen,
+            manageTabs: manageTabs,
+            tabOk: tabOk,
+            projRows: projRows,
+            tagRows: tagRows,
+            manageClosed: manageClosed,
+            editOpened: editOpened,
+            hasProjSel: hasProjSel,
+            hasTagPick: hasTagPick,
+            editClosed: editClosed,
+            dueTodayOk: dueTodayOk,
+            hasProjChip: hasProjChip,
+            doneBeforeArch: doneBeforeArch,
+            doneAfterArch: doneAfterArch,
+            archCount: archCount,
+            archRows: archRows,
+            doneAfterUnarch: doneAfterUnarch,
+            cardsBeforeDel: cardsBeforeDel,
+            cardsAfterDel: cardsAfterDel,
+            trashCount: trashCount,
+            trashRows: trashRows,
+            cardsAfterRestore: cardsAfterRestore,
+            overOk: overOk,
+            victimId: victimId,
             logoutText: (document.getElementById('btnLogout') || {}).textContent
         });
     })()

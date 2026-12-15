@@ -402,12 +402,115 @@ input{font-family:inherit;font-size:16px}
 .tacts .iconbtn{width:21px;height:21px;background:var(--card)}
 .tacts .iconbtn svg{width:12px;height:12px}
 
-/* 就地编辑 */
-.tedit{
-  width:100%;border:1px solid var(--blue);border-radius:5px;padding:3px 6px;
-  font-size:12.5px;font-family:inherit;outline:none;color:var(--ink);
-  box-shadow:0 0 0 3px rgba(37,99,235,.1);
+/* ── 截止日期告警：当天黄、逾期红 ──
+   用边框而不是背景，卡片本来就浅色，背景一改就跟栏底色糊在一起了。 */
+.tcard.due-today{border-color:#fbbf24;background:#fffdf3}
+.tcard.due-over{border-color:#f87171;background:#fffafa}
+.tcard.due-today .d.due{color:var(--amber);font-weight:600}
+.tcard.due-over .d.due{color:var(--red);font-weight:600}
+/* 已完成的不再催人，颜色收掉 */
+.tcard.done.due-today,.tcard.done.due-over{border-color:var(--line);background:var(--card)}
+
+/* ── 卡片上的扩展信息 ── */
+.tcard .mt .chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:15px;
+  padding:0 5px;border-radius:4px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink2);max-width:130px;
 }
+.tcard .mt .chip .cd{width:6px;height:6px;border-radius:50%;flex:0 0 6px}
+.tcard .mt .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard .mt .chip.iter{background:var(--line2);border-style:dashed}
+
+/* ── 看板顶部工具条 ── */
+.tdtools{display:flex;gap:8px;align-items:center;margin:-4px 0 14px;flex-wrap:wrap}
+.tdtools .btn{height:32px;padding:0 11px;font-size:12px;border-radius:8px}
+.tdtools .btn svg{width:13px;height:13px}
+.tdtools .sp{flex:1}
+.tdtools .btn .n{
+  font-size:10px;background:var(--line2);color:var(--ink3);
+  padding:0 5px;border-radius:99px;line-height:15px;margin-left:1px;
+}
+
+/* ── 弹层：宽版（编辑待办 / 管理） ── */
+.modal.wide{max-width:560px}
+.modal .frow{display:flex;gap:10px}
+.modal .frow > .fld{flex:1;min-width:0}
+.fld textarea{
+  width:100%;min-height:64px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;
+  background:#fff;color:var(--ink);outline:none;font-size:13px;font-family:inherit;resize:vertical;
+}
+.fld textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.fld .hint{font-size:11px;color:var(--ink3);margin-top:4px}
+
+/* 标签多选 */
+.tagpick{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
+.tagpick .tg{
+  display:inline-flex;align-items:center;gap:5px;font-size:11.5px;
+  padding:3px 9px;border-radius:99px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink2);transition:all .12s;
+}
+.tagpick .tg .cd{width:7px;height:7px;border-radius:50%;flex:0 0 7px}
+.tagpick .tg:hover{border-color:#c7d2fe}
+.tagpick .tg.on{border-color:transparent;color:#fff;font-weight:500}
+.tagpick .tg.on .cd{background:#fff!important}
+.tagpick .none{font-size:11.5px;color:var(--ink3);padding:2px 0}
+
+/* 管理弹层 tab */
+.mtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.mtabs button{
+  padding:0 12px;height:34px;font-size:12.5px;color:var(--ink2);
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+}
+.mtabs button.on{color:var(--blue);font-weight:600;border-bottom-color:var(--blue)}
+
+/* 管理弹层：色板 */
+.swatches{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.swatches .sw{
+  width:24px;height:24px;border-radius:7px;border:2px solid transparent;
+  transition:transform .12s;
+}
+.swatches .sw:hover{transform:scale(1.1)}
+.swatches .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff inset}
+
+/* 管理弹层：行列表 */
+.mlist{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-height:230px;overflow:auto}
+.mlist .row{
+  display:flex;align-items:center;gap:8px;padding:7px 9px;
+  border:1px solid var(--line);border-radius:8px;background:var(--card);
+}
+.mlist .row .cd{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.mlist .row .nm{flex:1;min-width:0;font-size:12.5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlist .row .cnt{font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.mlist .row .ib{
+  width:24px;height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  opacity:.5;transition:opacity .12s;
+}
+.mlist .row:hover .ib{opacity:1}
+.mlist .row .ib:hover{background:var(--line2)}
+.mlist .row .ib svg{width:12px;height:12px;fill:none;stroke:var(--ink2);stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+.mlist .row .ib.del:hover svg{stroke:var(--red)}
+.mlist .empty{font-size:12px;color:var(--ink3);padding:10px 2px}
+
+/* ── 回收站 / 归档列表 ── */
+.reclist{display:flex;flex-direction:column;gap:7px;max-height:56vh;overflow:auto}
+.reclist .rc{
+  display:flex;align-items:flex-start;gap:9px;padding:10px 11px;
+  border:1px solid var(--line);border-radius:9px;background:var(--card);
+}
+.reclist .rc .body{flex:1;min-width:0}
+.reclist .rc .tx{font-size:12.5px;line-height:1.5;word-break:break-word}
+.reclist .rc .meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px;
+  font-size:10.5px;color:var(--ink3);align-items:center}
+.reclist .rc .acts{display:flex;gap:5px;flex:0 0 auto}
+.reclist .rc .acts .btn{height:27px;padding:0 9px;font-size:11.5px;border-radius:6px}
+.reclist .none{
+  font-size:12.5px;color:var(--ink3);text-align:center;padding:34px 12px;
+  border:1px dashed var(--line);border-radius:10px;
+}
+.recfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+.recfoot .tip{font-size:11px;color:var(--ink3)}
 
 .tdfoot{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -722,7 +825,7 @@ input{font-family:inherit;font-size:16px}
       <div class="head">
         <div>
           <h1>任务看板</h1>
-          <p>拖卡片改状态，双击改内容</p>
+          <p>拖卡片改状态，双击卡片编辑详情</p>
         </div>
         <div class="hact">
           <button class="btn" id="btnTodoExport">
@@ -743,6 +846,22 @@ input{font-family:inherit;font-size:16px}
         <button class="btn btn-pri" id="btnTdAdd">添加</button>
       </div>
 
+      <div class="tdtools">
+        <button class="btn" id="btnTdManage">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
+          项目 / 标签 / 迭代
+        </button>
+        <button class="btn" id="btnTdArchive">
+          <svg viewBox="0 0 24 24"><path d="M3 7h18v3H3z"/><path d="M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/><path d="M10 14h4"/></svg>
+          归档 <span class="n" id="tdArchCount">0</span>
+        </button>
+        <button class="btn" id="btnTdTrash">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          回收站 <span class="n" id="tdTrashCount">0</span>
+        </button>
+        <span class="sp"></span>
+      </div>
+
       <div class="tdstatus ustatus" id="tdStatus" style="display:none"></div>
 
       <div class="board" id="tdBoard"></div>
@@ -752,7 +871,7 @@ input{font-family:inherit;font-size:16px}
           <span id="tdProgressText">—</span>
           <span class="bar"><i id="tdProgressBar" style="width:0"></i></span>
         </div>
-        <button class="clear" id="btnTdClear">清除已完成</button>
+        <button class="clear" id="btnTdClear">归档全部已完成</button>
       </div>
     </div><!-- /pageTodo -->
   </main>
@@ -781,6 +900,48 @@ input{font-family:inherit;font-size:16px}
     <div class="mfoot">
       <button class="btn" id="urlModalCancel">取消</button>
       <button class="btn btn-pri" id="urlModalOk">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 待办详情编辑弹层 -->
+<div class="mask" id="tdEditMask">
+  <div class="modal wide">
+    <h3 id="tdEditTitle">编辑任务</h3>
+    <div id="tdEditBody"></div>
+    <div class="mfoot">
+      <button class="btn" id="tdEditCancel">取消</button>
+      <button class="btn btn-pri" id="tdEditOk">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 项目 / 标签 / 迭代 管理弹层 -->
+<div class="mask" id="tdManageMask">
+  <div class="modal wide">
+    <h3>项目 / 标签 / 迭代</h3>
+    <div class="mtabs" id="tdManageTabs">
+      <button class="on" data-tab="proj">项目</button>
+      <button data-tab="tag">标签</button>
+      <button data-tab="iter">迭代</button>
+    </div>
+    <div id="tdManageBody"></div>
+    <div class="mfoot">
+      <button class="btn" id="tdManageClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 回收站 / 归档 弹层 -->
+<div class="mask" id="tdRecMask">
+  <div class="modal wide">
+    <h3 id="tdRecTitle">回收站</h3>
+    <div id="tdRecBody"></div>
+    <div class="recfoot">
+      <span class="tip" id="tdRecTip"></span>
+      <span>
+        <button class="btn" id="tdRecClose">关闭</button>
+      </span>
     </div>
   </div>
 </div>
@@ -1807,9 +1968,22 @@ input{font-family:inherit;font-size:16px}
   /* ═══════════════════════════════════════════════════
      任务看板（待办清单）
      数据存 %LOCALAPPDATA%\DevDesk\todos.json
+
+     文件结构（version 3）：
+       todos    在看板上显示的卡片
+       trashed  回收站，删掉的卡片挪到这里，可恢复
+       projects 项目字典，卡片上引用 id
+       tags     标签字典，含颜色
+       iters    迭代字典
      ═══════════════════════════════════════════════════ */
   var TODO_KEY = 'wb_devdesk_todos_v1';   // 仅浏览器模式下的兜底缓存
   var PRI_NAME = { 1: '紧急', 2: '普通', 3: '不急' };
+
+  /** 预设色板。管理弹层里点选，卡片和标签用它上色 */
+  var PALETTE = [
+    '#2563eb', '#3b82f6', '#06b6d4', '#10b981', '#84cc16',
+    '#f59e0b', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6b7280'
+  ];
 
   /**
    * 四栏定义。状态存字符串，不用布尔——之前是 done:true/false，
@@ -1825,7 +1999,11 @@ input{font-family:inherit;font-size:16px}
   var COL_IDS = COLS.map(function(c){ return c.id; });
 
   var tState = {
-    todos: [],        // [{id, text, status, pri, due, tags:[], created, doneAt, order}]
+    todos: [],        // 在看板上显示的
+    trashed: [],      // 回收站
+    projects: [],     // [{id, name, color}]
+    tags: [],         // [{id, name, color}]
+    iters: [],        // [{id, name, color}]
     filePath: '',
     dirty: false,
     saveError: null,
@@ -1834,9 +2012,29 @@ input{font-family:inherit;font-size:16px}
   };
 
   function tid(){ return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function did(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /** 字典项规范化：id 缺失就补一个，颜色缺失给个默认 */
+  function normalizeDict(list, prefix, startColor){
+    var used = {};
+    return (Array.isArray(list) ? list : []).map(function(d, i){
+      var name = String((d && d.name) || '').trim();
+      if(!name) return null;
+      var id = (d && d.id) || (prefix + i);
+      // 重复 id 会让引用错乱，遇到就重新生成
+      if(used[id]) id = did(prefix);
+      used[id] = 1;
+      return {
+        id: id,
+        name: name,
+        color: (d && d.color) || PALETTE[(startColor + i) % PALETTE.length]
+      };
+    }).filter(Boolean);
+  }
 
   function normalizeTodos(list){
     return (Array.isArray(list) ? list : []).map(function(t, i){
+      if(!t) return null;
       // 老数据没有 status，用 done 布尔值推出来
       var st = t.status;
       if(COL_IDS.indexOf(st) < 0){
@@ -1848,32 +2046,104 @@ input{font-family:inherit;font-size:16px}
         status: st,
         pri: [1,2,3].indexOf(t.pri) >= 0 ? t.pri : 2,
         due: t.due || null,          // 'YYYY-MM-DD'
-        tags: Array.isArray(t.tags) ? t.tags : [],
+        start: t.start || null,      // 开始日期，纯记录，不参与告警
+        tags: Array.isArray(t.tags) ? t.tags.filter(function(x){ return !!x; }) : [],
+        project: t.project || null,  // 项目 id
+        iter: t.iter || null,        // 迭代 id
+        archived: !!t.archived,
+        archivedAt: t.archivedAt || null,
         created: t.created || Date.now(),
         doneAt: t.doneAt || null,
         order: typeof t.order === 'number' ? t.order : i
       };
-    }).filter(function(t){ return t.text.trim() !== ''; });
+    }).filter(function(t){ return t && t.text.trim() !== ''; });
+  }
+
+  /** 回收站条目：多存原状态和删除时间，恢复时要用 */
+  function normalizeTrash(list){
+    return (Array.isArray(list) ? list : []).map(function(t){
+      if(!t) return null;
+      var item = normalizeTodos([t])[0];
+      if(!item) return null;
+      item.deletedAt = t.deletedAt || Date.now();
+      return item;
+    }).filter(Boolean);
   }
 
   function todoLoad(){
     return call('todos.load', 8000).then(function(p){
-      tState.todos = normalizeTodos(p && p.todos);
+      applyTodoPayload(p);
     }).catch(function(e){
       if(e.message !== 'NO_BRIDGE') tState.loadError = e.message;
       try{
         var raw = localStorage.getItem(TODO_KEY);
-        if(raw){
-          var d = JSON.parse(raw);
-          tState.todos = normalizeTodos(d && d.todos);
-        }
+        if(raw) applyTodoPayload(JSON.parse(raw));
       }catch(_){}
     });
   }
 
+  function applyTodoPayload(d){
+    d = d || {};
+    tState.todos    = normalizeTodos(d.todos);
+    tState.trashed  = normalizeTrash(d.trashed);
+    tState.projects = normalizeDict(d.projects, 'pj', 0);
+    tState.tags     = normalizeDict(d.tags, 'tg', 3);
+    tState.iters    = normalizeDict(d.iters, 'it', 6);
+    migrateLegacyTags();
+  }
+
+  /**
+   * v2 的标签只是字符串数组，没有颜色、没有字典。
+   * 这里把卡片上出现过的标签名收进字典，各自分一个颜色，
+   * 之后卡片上的 tags 仍然是名字数组——保持引用简单，
+   * 改名时批量替换即可，不用维护两套 id。
+   */
+  function migrateLegacyTags(){
+    var known = {};
+    tState.tags.forEach(function(t){ known[t.name] = 1; });
+
+    var seen = [];
+    tState.todos.concat(tState.trashed).forEach(function(t){
+      (t.tags || []).forEach(function(name){
+        if(!known[name] && seen.indexOf(name) < 0) seen.push(name);
+      });
+    });
+
+    seen.forEach(function(name){
+      tState.tags.push({ id: did('tg'), name: name, color: freeColor() });
+    });
+  }
+
+  /** 挑一个还没被用过的颜色，用完一圈再回头复用 */
+  function freeColor(){
+    var used = {};
+    tState.tags.concat(tState.projects).concat(tState.iters).forEach(function(d){
+      if(d.color) used[d.color] = 1;
+    });
+    for(var i = 0; i < PALETTE.length; i++){
+      if(!used[PALETTE[i]]) return PALETTE[i];
+    }
+    return PALETTE[Object.keys(used).length % PALETTE.length];
+  }
+
+  /** 取标签颜色，找不到就给灰 */
+  function tagColor(name){
+    var t = tState.tags.filter(function(x){ return x.name === name; })[0];
+    return t ? t.color : '#9ca3af';
+  }
+  function projOf(id){ return tState.projects.filter(function(x){ return x.id === id; })[0] || null; }
+  function iterOf(id){ return tState.iters.filter(function(x){ return x.id === id; })[0] || null; }
+
   function todoSave(immediate){
     var doSave = function(){
-      var payload = JSON.stringify({ version: 2, todos: tState.todos });
+      var payload = JSON.stringify({
+        version: 3,
+        todos: tState.todos,
+        trashed: tState.trashed,
+        projects: tState.projects,
+        tags: tState.tags,
+        iters: tState.iters
+      });
 
       var wv = window.chrome && window.chrome.webview;
       if(!wv || !wv.postMessage){
@@ -1938,10 +2208,10 @@ input{font-family:inherit;font-size:16px}
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
-  /** 某一栏里的条目，按 order 升序 */
+  /** 某一栏里的条目，按 order 升序。归档的直接不出现 */
   function colItems(colId){
     return tState.todos
-      .filter(function(t){ return t.status === colId; })
+      .filter(function(t){ return t.status === colId && !t.archived; })
       .sort(function(a, b){
         // 已完成的按完成时间倒序（最近做完的在上面），其他按手动顺序
         if(colId === 'done') return (b.doneAt || 0) - (a.doneAt || 0);
@@ -1956,13 +2226,16 @@ input{font-family:inherit;font-size:16px}
     renderTodoFoot();
     renderTodoStatus();
     renderTodoBadge();
+    renderToolCounts();
   }
 
-  /** 侧栏未完成数量 = 前三栏合计 */
+  /** 侧栏未完成数量 = 前三栏合计，归档的不算 */
   function renderTodoBadge(){
     var el = document.getElementById('navTodoCount');
     if(!el) return;
-    var n = tState.todos.filter(function(t){ return t.status !== 'done'; }).length;
+    var n = tState.todos.filter(function(t){
+      return t.status !== 'done' && !t.archived;
+    }).length;
     if(n > 0){
       el.textContent = n;
       el.style.display = '';
@@ -1970,6 +2243,14 @@ input{font-family:inherit;font-size:16px}
       el.textContent = '';
       el.style.display = 'none';
     }
+  }
+
+  /** 工具条上归档 / 回收站的数量 */
+  function renderToolCounts(){
+    var a = document.getElementById('tdArchCount');
+    var t = document.getElementById('tdTrashCount');
+    if(a) a.textContent = tState.todos.filter(function(x){ return x.archived; }).length;
+    if(t) t.textContent = tState.trashed.length;
   }
 
   function renderBoard(){
@@ -2011,33 +2292,74 @@ input{font-family:inherit;font-size:16px}
     bindBoardEvents(board);
   }
 
+  /**
+   * 一张卡片。
+   * 边框告警只看未完成、未归档的卡片——已经做完的还红着边框只会让人焦虑。
+   */
   function cardHtml(t, colId, today){
-    var overdue = t.status !== 'done' && t.due && t.due < today;
+    var active = t.status !== 'done' && !t.archived;
+    var overdue = active && t.due && t.due < today;
+    var dueToday = active && t.due && t.due === today;
+
     var dueTxt = '';
     if(t.due){
       if(t.due === today) dueTxt = '今天到期';
-      else if(overdue) dueTxt = t.due.slice(5) + ' 已逾期';
+      else if(t.due < today) dueTxt = t.due.slice(5) + ' 已逾期';
       else dueTxt = t.due.slice(5) + ' 到期';
     }
 
-    var html = '<div class="tcard' + (t.status === 'done' ? ' done' : '') + '"'
-             + ' draggable="true" data-tid="' + esc(t.id) + '">';
+    var cls = 'tcard';
+    if(t.status === 'done') cls += ' done';
+    if(dueToday) cls += ' due-today';
+    else if(overdue) cls += ' due-over';
 
-    html += '<div class="tx" data-act="edit" title="双击编辑">' + esc(t.text) + '</div>';
+    var html = '<div class="' + cls + '" draggable="true" data-tid="' + esc(t.id) + '">';
 
+    html += '<div class="tx" data-act="edit" title="双击编辑详情">' + esc(t.text) + '</div>';
+
+    // ── 扩展信息第一行：优先级 + 项目 + 迭代 ──
+    var pj = projOf(t.project);
+    var it = iterOf(t.iter);
     html += '<div class="mt">';
     html += '<span class="tpri p' + t.pri + '">' + PRI_NAME[t.pri] + '</span>';
-    if(dueTxt){
-      html += '<span class="d' + (overdue ? ' tover' : '') + '">' + esc(dueTxt) + '</span>';
+    if(pj){
+      html += '<span class="chip" title="项目">'
+            + '<i class="cd" style="background:' + esc(pj.color) + '"></i>'
+            + '<span>' + esc(pj.name) + '</span></span>';
     }
-    t.tags.forEach(function(tag){
-      html += '<span class="d">#' + esc(tag) + '</span>';
-    });
+    if(it){
+      html += '<span class="chip iter" title="迭代">'
+            + '<span>' + esc(it.name) + '</span></span>';
+    }
     html += '</div>';
 
-    // 悬停出现的删除按钮
-    html += '<div class="tacts">'
-          + '<button class="iconbtn del" data-act="del" title="删除">'
+    // ── 扩展信息第二行：日期 + 标签 ──
+    var hasLine2 = !!(dueTxt || t.start || (t.tags && t.tags.length));
+    if(hasLine2){
+      html += '<div class="mt">';
+      if(t.start){
+        html += '<span class="d" title="开始日期">' + esc(t.start.slice(5)) + ' 起</span>';
+      }
+      if(dueTxt){
+        html += '<span class="d due' + (overdue ? ' tover' : '') + '">' + esc(dueTxt) + '</span>';
+      }
+      (t.tags || []).forEach(function(name){
+        var c = tagColor(name);
+        html += '<span class="chip" title="标签">'
+              + '<i class="cd" style="background:' + esc(c) + '"></i>'
+              + '<span>' + esc(name) + '</span></span>';
+      });
+      html += '</div>';
+    }
+
+    // 悬停出现的操作：归档（仅已完成）/ 删除
+    html += '<div class="tacts">';
+    if(t.status === 'done' && !t.archived){
+      html += '<button class="iconbtn" data-act="arch" title="归档">'
+            + '<svg viewBox="0 0 24 24"><path d="M3 7h18v3H3z"/><path d="M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/><path d="M10 14h4"/></svg>'
+            + '</button>';
+    }
+    html += '<button class="iconbtn del" data-act="del" title="删除到回收站">'
           + '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>'
           + '</button></div>';
 
@@ -2052,8 +2374,9 @@ input{font-family:inherit;font-size:16px}
     var clear = document.getElementById('btnTdClear');
     if(!foot) return;
 
-    var total = tState.todos.length;
-    var done = tState.todos.filter(function(t){ return t.status === 'done'; }).length;
+    var live = tState.todos.filter(function(t){ return !t.archived; });
+    var total = live.length;
+    var done = live.filter(function(t){ return t.status === 'done'; }).length;
 
     if(!total){
       foot.style.display = 'none';
@@ -2093,6 +2416,12 @@ input{font-family:inherit;font-size:16px}
   }
 
   /* ---------- 看板交互：点击 / 编辑 / 拖拽 ---------- */
+  /**
+   * 绑定看板交互。
+   * 注意：onclick / ondblclick 是赋值，重复绑只会覆盖；
+   * 但 drag 那几个是 addEventListener，重绘一次就多挂一遍，
+   * 拖一下会触发 N 次 drop、存 N 次盘。所以用 board._dragBound 挡一道。
+   */
   function bindBoardEvents(board){
     // 单击卡片文字 → 就地编辑（用双击避免和拖拽冲突）
     board.onclick = function(ev){
@@ -2104,27 +2433,40 @@ input{font-family:inherit;font-size:16px}
       var card = ev.target.closest('[data-tid]');
       if(!card) return;
       var id = card.getAttribute('data-tid');
+      var t = tState.todos.filter(function(x){ return x.id === id; })[0];
+      if(!t) return;
 
+      // 删除：挪进回收站，不真删。误删了能从回收站捞回来
       var delBtn = ev.target.closest('[data-act="del"]');
       if(delBtn){
-        tState.todos = tState.todos.filter(function(x){ return x.id !== id; });
-        todoSave();
-        renderTodo();
+        trashTodo(t);
+        return;
+      }
+
+      // 归档：已完成卡片从看板收走，列表里还能取消归档
+      var archBtn = ev.target.closest('[data-act="arch"]');
+      if(archBtn){
+        archiveTodo(t, true);
+        return;
       }
     };
 
+    // 双击卡片 → 打开详情编辑弹层（改正文、项目、迭代、标签、日期）
     board.ondblclick = function(ev){
-      var tx = ev.target.closest('[data-act="edit"]');
-      if(!tx) return;
-      var card = tx.closest('[data-tid]');
+      if(ev.target.closest('.tacts')) return;
+      var card = ev.target.closest('[data-tid]');
       if(!card) return;
       var t = tState.todos.filter(function(x){ return x.id === card.getAttribute('data-tid'); })[0];
-      if(t) startEdit(t, tx);
+      if(t) openTodoEdit(t);
     };
 
     // ── 拖拽 ──
     // 用原生 HTML5 DnD：draggable 属性 + dragstart/dragover/drop。
     // 比手写 mousedown/mousemove 省事，也不会有 pointer-events 的坑。
+    // 这四个是常驻监听（绑在 board 容器上），只绑一次。
+    if(board._dragBound) return;
+    board._dragBound = true;
+
     var dragEl = null;
 
     board.addEventListener('dragstart', function(ev){
@@ -2231,46 +2573,210 @@ input{font-family:inherit;font-size:16px}
     else t.order = 0;
   }
 
-  /** 就地编辑卡片文字 */
-  function startEdit(t, el){
-    var old = t.text;
-    var input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'tedit';
-    input.value = old;
-    el.textContent = '';
-    el.appendChild(input);
-    input.focus();
-    input.select();
+  /* ══════════ 待办详情编辑弹层 ══════════
+     双击卡片打开。正文、优先级、项目、迭代、标签、开始/截止日期都在这里改。
+     项目 / 迭代 / 标签都是非必填，留空就当没设置。 */
+  var tdEditTarget = null;
 
-    // 编辑时别让卡片被拖走
-    var card = el.closest('.tcard');
-    if(card) card.setAttribute('draggable', 'false');
+  function openTodoEdit(t){
+    tdEditTarget = t;
 
-    var done = false;
-    var finish = function(save){
-      if(done) return;
-      done = true;
-      if(card) card.setAttribute('draggable', 'true');
-      var v = input.value.trim();
-      if(save && v && v !== old){
-        var parsed = parseTodoInput(v);
-        if(parsed.text){
-          t.text = parsed.text;
-          if(parsed.tags.length) t.tags = parsed.tags;
-          if(parsed.due) t.due = parsed.due;
-          todoSave();
-        }
-      }
-      renderTodo();
-    };
+    var body = '';
+    // 正文
+    body += '<label class="fld"><span>内容</span>'
+          + '<input type="text" id="efText" value="' + esc(t.text) + '" placeholder="要做什么"></label>';
 
-    input.addEventListener('blur', function(){ finish(true); });
-    input.addEventListener('keydown', function(e){
-      if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
-      if(e.key === 'Escape'){ e.preventDefault(); finish(false); }
-      e.stopPropagation();   // 别让 Ctrl+K 之类的全局键处理插手
+    // 优先级 + 状态
+    body += '<div class="frow">';
+    body += '<label class="fld"><span>优先级</span><select id="efPri">'
+          + optList([[1,'紧急'],[2,'普通'],[3,'不急']], t.pri) + '</select></label>';
+    body += '<label class="fld"><span>状态</span><select id="efStatus">'
+          + optList(COLS.map(function(c){ return [c.id, c.name]; }), t.status) + '</select></label>';
+    body += '</div>';
+
+    // 项目 + 迭代
+    body += '<div class="frow">';
+    body += '<label class="fld"><span>项目（可选）</span><select id="efProj">'
+          + '<option value="">— 不指定 —</option>'
+          + optList(tState.projects.map(function(p){ return [p.id, p.name]; }), t.project) + '</select></label>';
+    body += '<label class="fld"><span>迭代（可选）</span><select id="efIter">'
+          + '<option value="">— 不指定 —</option>'
+          + optList(tState.iters.map(function(p){ return [p.id, p.name]; }), t.iter) + '</select></label>';
+    body += '</div>';
+
+    // 日期
+    body += '<div class="frow">';
+    body += '<label class="fld"><span>开始日期（可选）</span>'
+          + '<input type="date" id="efStart" value="' + esc(t.start || '') + '"></label>';
+    body += '<label class="fld"><span>截止日期（可选）</span>'
+          + '<input type="date" id="efDue" value="' + esc(t.due || '') + '"></label>';
+    body += '</div>';
+
+    // 标签多选
+    body += '<div class="fld"><span>标签（可选，点一下切换）</span><div class="tagpick" id="efTags">';
+    if(!tState.tags.length){
+      body += '<div class="none">还没有标签，先去「项目 / 标签 / 迭代」里加几个</div>';
+    }else{
+      tState.tags.forEach(function(tg){
+        var on = (t.tags || []).indexOf(tg.name) >= 0;
+        body += '<button class="tg' + (on ? ' on' : '') + '" data-tg="' + esc(tg.name) + '"'
+              + ' style="' + (on ? 'background:' + esc(tg.color) : '') + '">'
+              + '<i class="cd" style="background:' + esc(on ? '#fff' : tg.color) + '"></i>'
+              + esc(tg.name) + '</button>';
+      });
+    }
+    body += '</div></div>';
+
+    document.getElementById('tdEditTitle').textContent = '编辑任务';
+    document.getElementById('tdEditBody').innerHTML = body;
+    document.getElementById('tdEditMask').classList.add('on');
+
+    // 标签点选
+    var pick = document.getElementById('efTags');
+    pick.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-tg]');
+      if(!b) return;
+      var name = b.getAttribute('data-tg');
+      var tg = tState.tags.filter(function(x){ return x.name === name; })[0];
+      var on = b.classList.toggle('on');
+      b.style.background = on && tg ? tg.color : '';
+      var cd = b.querySelector('.cd');
+      if(cd) cd.style.background = on ? '#fff' : (tg ? tg.color : '#9ca3af');
     });
+
+    setTimeout(function(){
+      var i = document.getElementById('efText');
+      if(i){ i.focus(); i.select(); }
+    }, 50);
+  }
+
+  /** 生成 <option>，选中 cur 匹配的那个 */
+  function optList(pairs, cur){
+    return pairs.map(function(p){
+      return '<option value="' + esc(p[0]) + '"' + (String(p[0]) === String(cur) ? ' selected' : '')
+           + '>' + esc(p[1]) + '</option>';
+    }).join('');
+  }
+
+  function saveTodoEdit(){
+    var t = tdEditTarget;
+    if(!t) return;
+
+    var text = (document.getElementById('efText').value || '').trim();
+    if(!text){ alert('内容不能为空'); return; }
+
+    var newStatus = document.getElementById('efStatus').value;
+    var oldStatus = t.status;
+
+    t.text     = text;
+    t.pri      = parseInt(document.getElementById('efPri').value, 10) || 2;
+    t.status   = newStatus;
+    t.project  = document.getElementById('efProj').value || null;
+    t.iter     = document.getElementById('efIter').value || null;
+    t.start    = document.getElementById('efStart').value || null;
+    t.due      = document.getElementById('efDue').value || null;
+
+    // 标签从按钮的选中态收集
+    var picked = [];
+    var btns = document.querySelectorAll('#efTags .tg.on');
+    for(var i = 0; i < btns.length; i++) picked.push(btns[i].getAttribute('data-tg'));
+    t.tags = picked;
+
+    // 状态变了要维护完成时间；完成后又改回未完成就把时间清掉
+    if(newStatus === 'done' && oldStatus !== 'done') t.doneAt = Date.now();
+    if(newStatus !== 'done') t.doneAt = null;
+    // 改了状态就可能换了栏，给它一个排到末尾的 order
+    if(newStatus !== oldStatus){
+      var maxOrder = -1;
+      tState.todos.forEach(function(x){
+        if(x.status === newStatus && x.id !== t.id && x.order > maxOrder) maxOrder = x.order;
+      });
+      t.order = maxOrder + 10;
+    }
+
+    hideTdMask('tdEditMask');
+    todoSave(true);
+    renderTodo();
+  }
+
+  /** 统一的弹层关闭，把 target 一起清掉 */
+  function hideTdMask(id){
+    var m = document.getElementById(id);
+    if(m) m.classList.remove('on');
+    if(id === 'tdEditMask') tdEditTarget = null;
+  }
+
+  /* ══════════ 回收站 ══════════
+     删除只做「搬家」：从 todos 挪到 trashed。文件里两份都留着，
+     所以刷新、重启都还在，直到手动清空。 */
+  function trashTodo(t){
+    tState.todos = tState.todos.filter(function(x){ return x.id !== t.id; });
+    var copy = JSON.parse(JSON.stringify(t));
+    copy.deletedAt = Date.now();
+    tState.trashed.unshift(copy);   // 最近删的在最前面
+    todoSave(true);
+    renderTodo();
+  }
+
+  function restoreTodo(id){
+    var t = tState.trashed.filter(function(x){ return x.id === id; })[0];
+    if(!t) return;
+    tState.trashed = tState.trashed.filter(function(x){ return x.id !== id; });
+    var back = JSON.parse(JSON.stringify(t));
+    delete back.deletedAt;
+    // 恢复回原来的栏；归档过的一并解除，否则恢复了也看不见
+    back.archived = false;
+    back.archivedAt = null;
+    if(COL_IDS.indexOf(back.status) < 0) back.status = 'todo';
+    // 给个排到末尾的 order，免得插到别人前面去
+    var maxOrder = -1;
+    tState.todos.forEach(function(x){
+      if(x.status === back.status && x.order > maxOrder) maxOrder = x.order;
+    });
+    back.order = maxOrder + 10;
+
+    tState.todos.push(back);
+    todoSave(true);
+    renderTodo();
+    renderRecList();
+  }
+
+  function purgeTodo(id){
+    tState.trashed = tState.trashed.filter(function(x){ return x.id !== id; });
+    todoSave(true);
+    renderTodo();
+    renderRecList();
+  }
+
+  function emptyTrash(){
+    if(!tState.trashed.length) return;
+    if(!confirm('彻底删除回收站里的 ' + tState.trashed.length + ' 条任务？删除后无法恢复。')) return;
+    tState.trashed = [];
+    todoSave(true);
+    renderTodo();
+    renderRecList();
+  }
+
+  /* ══════════ 归档 ══════════
+     归档不是删除，数据还在 todos 里，只是 archived=true 不再上板。
+     回收站里能看到并取消归档。 */
+  function archiveTodo(t, on){
+    t.archived = !!on;
+    t.archivedAt = on ? Date.now() : null;
+    todoSave(true);
+    renderTodo();
+    if(document.getElementById('tdRecMask').classList.contains('on')) renderRecList();
+  }
+
+  /** 底部的「归档全部已完成」 */
+  function archiveAllDone(){
+    var list = tState.todos.filter(function(x){ return x.status === 'done' && !x.archived; });
+    if(!list.length) return;
+    if(!confirm('把 ' + list.length + ' 条已完成的任务移入归档？可以在「归档」里取消。')) return;
+    var now = Date.now();
+    list.forEach(function(t){ t.archived = true; t.archivedAt = now; });
+    todoSave(true);
+    renderTodo();
   }
 
   /** 栏头加号：直接在该栏新建一条，省得再去改状态 */
@@ -2305,10 +2811,21 @@ input{font-family:inherit;font-size:16px}
       status: colId || 'todo',
       pri: parseInt(priSel.value, 10) || 2,
       due: parsed.due,
+      start: null,
       tags: parsed.tags,
+      project: null,   // 项目 / 迭代默认不指定，双击卡片再补
+      iter: null,
+      archived: false,
+      archivedAt: null,
       created: Date.now(),
       doneAt: (colId === 'done') ? Date.now() : null,
       order: maxOrder + 10
+    });
+    // 输入里带了新标签，顺手补进标签字典，否则卡片上取不到颜色
+    parsed.tags.forEach(function(name){
+      if(!tState.tags.filter(function(x){ return x.name === name; }).length){
+        tState.tags.push({ id: did('tg'), name: name, color: freeColor() });
+      }
     });
     input.value = '';
     input.focus();
@@ -2318,8 +2835,264 @@ input{font-family:inherit;font-size:16px}
 
   function addTodo(){ addTodoTo('todo'); }
 
+  /* ══════════ 归档 / 回收站 列表弹层 ══════════
+     两处共用同一个弹层，靠 tdRecMode 区分：
+       'trash'   回收站：恢复 / 彻底删除 / 清空
+       'archive' 归档：取消归档 / 删除
+  */
+  var tdRecMode = 'trash';
+
+  function openRec(mode){
+    tdRecMode = mode;
+    document.getElementById('tdRecTitle').textContent = (mode === 'trash' ? '回收站' : '归档');
+    document.getElementById('tdRecMask').classList.add('on');
+    renderRecList();
+  }
+
+  function renderRecList(){
+    var body = document.getElementById('tdRecBody');
+    var tip = document.getElementById('tdRecTip');
+    if(!body) return;
+
+    var list, emptyTxt;
+    if(tdRecMode === 'trash'){
+      list = tState.trashed;
+      emptyTxt = '回收站是空的';
+      tip.textContent = list.length ? '共 ' + list.length + ' 条，清空后无法恢复' : '';
+    }else{
+      list = tState.todos.filter(function(t){ return t.archived; });
+      emptyTxt = '还没有归档。已完成栏里的卡片可以点归档按钮收起来';
+      tip.textContent = list.length ? '共 ' + list.length + ' 条已归档' : '';
+    }
+
+    var html = '';
+    if(!list.length){
+      html = '<div class="none">' + emptyTxt + '</div>';
+      // 清空按钮只在回收站有内容时出现
+      if(tdRecMode === 'trash') tip.innerHTML = '';
+    }else{
+      html = '<div class="reclist">';
+      list.forEach(function(t){
+        var when = tdRecMode === 'trash'
+          ? (t.deletedAt ? ('删除于 ' + fmtDateTime(t.deletedAt)) : '')
+          : (t.archivedAt ? ('归档于 ' + fmtDateTime(t.archivedAt)) : '');
+
+        html += '<div class="rc" data-rid="' + esc(t.id) + '">';
+        html += '<div class="body">';
+        html += '<div class="tx"' + (t.status === 'done' ? ' style="text-decoration:line-through;color:var(--ink3)"' : '') + '>'
+              + esc(t.text) + '</div>';
+        html += '<div class="meta">';
+        html += '<span>' + esc(colName(t.status)) + '</span>';
+        var pj = projOf(t.project);
+        if(pj) html += '<span>' + esc(pj.name) + '</span>';
+        if(when) html += '<span>' + esc(when) + '</span>';
+        html += '</div></div>';
+
+        html += '<div class="acts">';
+        if(tdRecMode === 'trash'){
+          html += '<button class="btn" data-rec="restore" data-id="' + esc(t.id) + '">恢复</button>';
+          html += '<button class="btn" data-rec="purge" data-id="' + esc(t.id) + '">彻底删除</button>';
+        }else{
+          html += '<button class="btn" data-rec="unarch" data-id="' + esc(t.id) + '">取消归档</button>';
+          html += '<button class="btn" data-rec="del" data-id="' + esc(t.id) + '">删除</button>';
+        }
+        html += '</div>';
+
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+    body.innerHTML = html;
+
+    // 回收站底部追加「清空」
+    if(tdRecMode === 'trash' && list.length){
+      tip.innerHTML = '共 ' + list.length + ' 条 · '
+        + '<button class="clear" id="btnEmptyTrash" style="color:var(--red);text-decoration:underline">清空回收站</button>';
+      var b = document.getElementById('btnEmptyTrash');
+      if(b) b.onclick = emptyTrash;
+    }
+  }
+
+  function colName(id){
+    var c = COLS.filter(function(x){ return x.id === id; })[0];
+    return c ? c.name : '待办';
+  }
+
+  function fmtDateTime(ts){
+    var d = new Date(ts);
+    var p = function(n){ return n < 10 ? '0' + n : n; };
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  /* ══════════ 项目 / 标签 / 迭代 管理 ══════════ */
+  var tdManageTab = 'proj';
+  var TDMETA = {
+    proj: { key: 'projects', name: '项目', prefix: 'pj', placeholder: '例如 大丰二期' },
+    tag:  { key: 'tags',     name: '标签', prefix: 'tg', placeholder: '例如 前端' },
+    iter: { key: 'iters',    name: '迭代', prefix: 'it', placeholder: '例如 S26' }
+  };
+
+  function openManage(tab){
+    tdManageTab = tab || 'proj';
+    document.getElementById('tdManageMask').classList.add('on');
+    syncManageTabs();
+    renderManage();
+  }
+
+  function syncManageTabs(){
+    var btns = document.querySelectorAll('#tdManageTabs button');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-tab') === tdManageTab);
+    }
+  }
+
+  function renderManage(){
+    var m = TDMETA[tdManageTab];
+    var list = tState[m.key];
+    var html = '';
+
+    // 已有条目 + 各自被用到多少次
+    html += '<div class="mlist">';
+    if(!list.length){
+      html += '<div class="empty">还没有' + m.name + '，在下面加一个</div>';
+    }else{
+      list.forEach(function(d){
+        var used = refCount(tdManageTab, d);
+        html += '<div class="row" data-mid="' + esc(d.id) + '">';
+        html += '<i class="cd" style="background:' + esc(d.color) + '"></i>';
+        html += '<span class="nm">' + esc(d.name) + '</span>';
+        html += '<span class="cnt">' + used + ' 条</span>';
+        html += '<button class="ib" data-mact="color" data-id="' + esc(d.id) + '" title="改颜色">'
+              + '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg></button>';
+        html += '<button class="ib del" data-mact="del" data-id="' + esc(d.id) + '" title="删除">'
+              + '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>';
+        html += '</div>';
+      });
+    }
+    html += '</div>';
+
+    // 新增表单
+    html += '<div class="frow">';
+    html += '<label class="fld" style="margin-bottom:0"><span>新增' + m.name + '</span>'
+          + '<input type="text" id="mfName" placeholder="' + esc(m.placeholder) + '" autocomplete="off"></label>';
+    html += '<label class="fld" style="flex:0 0 auto;margin-bottom:0"><span>颜色</span>'
+          + '<div class="swatches" id="mfSwatch">'
+          + PALETTE.map(function(c, i){
+              return '<button class="sw' + (i === 0 ? ' on' : '') + '" data-c="' + c + '"'
+                   + ' style="background:' + c + '"></button>';
+            }).join('')
+          + '</div></label>';
+    html += '</div>';
+    html += '<div style="margin-top:12px"><button class="btn btn-pri" id="mfAdd" style="height:34px">添加' + m.name + '</button></div>';
+
+    document.getElementById('tdManageBody').innerHTML = html;
+    bindManage();
+  }
+
+  /** 这个项目 / 标签 / 迭代被多少条卡片引用（含回收站里的） */
+  function refCount(tab, d){
+    var all = tState.todos.concat(tState.trashed);
+    if(tab === 'proj') return all.filter(function(t){ return t.project === d.id; }).length;
+    if(tab === 'iter') return all.filter(function(t){ return t.iter === d.id; }).length;
+    return all.filter(function(t){ return (t.tags || []).indexOf(d.name) >= 0; }).length;
+  }
+
+  function bindManage(){
+    var m = TDMETA[tdManageTab];
+    var pickedColor = PALETTE[0];
+
+    var sw = document.getElementById('mfSwatch');
+    if(sw){
+      sw.addEventListener('click', function(ev){
+        var b = ev.target.closest('[data-c]');
+        if(!b) return;
+        var all = sw.querySelectorAll('.sw');
+        for(var i = 0; i < all.length; i++) all[i].classList.remove('on');
+        b.classList.add('on');
+        pickedColor = b.getAttribute('data-c');
+      });
+    }
+
+    var addBtn = document.getElementById('mfAdd');
+    if(addBtn){
+      addBtn.onclick = function(){
+        var inp = document.getElementById('mfName');
+        var name = (inp.value || '').trim();
+        if(!name){ inp.focus(); return; }
+        // 重名会造成引用混乱（标签是按名字引用的），直接拒掉
+        var dup = tState[m.key].filter(function(x){ return x.name === name; })[0];
+        if(dup){ alert('已经有叫「' + name + '」的' + m.name + '了'); return; }
+
+        tState[m.key].push({ id: did(m.prefix), name: name, color: pickedColor });
+        inp.value = '';
+        todoSave(true);
+        renderManage();
+        renderTodo();
+      };
+      // 回车直接加，不用来回点鼠标
+      var inp2 = document.getElementById('mfName');
+      if(inp2){
+        inp2.addEventListener('keydown', function(e){
+          if(e.key === 'Enter'){ e.preventDefault(); addBtn.click(); }
+          e.stopPropagation();
+        });
+        inp2.focus();
+      }
+    }
+
+    var body = document.getElementById('tdManageBody');
+    body.onclick = function(ev){
+      var del = ev.target.closest('[data-mact="del"]');
+      if(del){
+        var id = del.getAttribute('data-id');
+        var item = tState[m.key].filter(function(x){ return x.id === id; })[0];
+        if(!item) return;
+        var used = refCount(tdManageTab, item);
+        var msg = '删除' + m.name + '「' + item.name + '」？';
+        if(used > 0) msg += '\n有 ' + used + ' 条任务引用了它，删除后这些任务上的该项会清空。';
+        if(!confirm(msg)) return;
+
+        tState[m.key] = tState[m.key].filter(function(x){ return x.id !== id; });
+        // 把引用一起清掉，别留下指向空气的 id
+        var all = tState.todos.concat(tState.trashed);
+        all.forEach(function(t){
+          if(tdManageTab === 'proj' && t.project === id) t.project = null;
+          if(tdManageTab === 'iter' && t.iter === id) t.iter = null;
+          if(tdManageTab === 'tag'){
+            t.tags = (t.tags || []).filter(function(n){ return n !== item.name; });
+          }
+        });
+        todoSave(true);
+        renderManage();
+        renderTodo();
+        return;
+      }
+
+      var col = ev.target.closest('[data-mact="color"]');
+      if(col){
+        var cid = col.getAttribute('data-id');
+        var it2 = tState[m.key].filter(function(x){ return x.id === cid; })[0];
+        if(!it2) return;
+        // 点一下往后轮换一个颜色，比再弹个取色器省事
+        var idx = PALETTE.indexOf(it2.color);
+        it2.color = PALETTE[(idx + 1) % PALETTE.length];
+        todoSave(true);
+        renderManage();
+        renderTodo();
+      }
+    };
+  }
+
   function exportTodos(){
-    var data = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), todos: tState.todos }, null, 2);
+    var data = JSON.stringify({
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      todos: tState.todos,
+      trashed: tState.trashed,
+      projects: tState.projects,
+      tags: tState.tags,
+      iters: tState.iters
+    }, null, 2);
     var blob = new Blob([data], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -2336,13 +3109,70 @@ input{font-family:inherit;font-size:16px}
     document.getElementById('btnTdAdd').addEventListener('click', addTodo);
     document.getElementById('btnTodoExport').addEventListener('click', exportTodos);
 
-    document.getElementById('btnTdClear').addEventListener('click', function(){
-      var done = tState.todos.filter(function(t){ return t.status === 'done'; }).length;
-      if(!done) return;
-      if(!confirm('清除 ' + done + ' 条已完成的任务？此操作不可撤销。')) return;
-      tState.todos = tState.todos.filter(function(t){ return t.status !== 'done'; });
-      todoSave(true);
-      renderTodo();
+    // 底部「归档全部已完成」——不是删除，只是从板子上收起来
+    document.getElementById('btnTdClear').addEventListener('click', archiveAllDone);
+
+    // 工具条三个入口
+    document.getElementById('btnTdManage').addEventListener('click', function(){ openManage('proj'); });
+    document.getElementById('btnTdArchive').addEventListener('click', function(){ openRec('archive'); });
+    document.getElementById('btnTdTrash').addEventListener('click', function(){ openRec('trash'); });
+
+    // ── 编辑弹层 ──
+    document.getElementById('tdEditCancel').addEventListener('click', function(){ hideTdMask('tdEditMask'); });
+    document.getElementById('tdEditOk').addEventListener('click', saveTodoEdit);
+    document.getElementById('tdEditMask').addEventListener('click', function(e){
+      if(e.target === this) hideTdMask('tdEditMask');
+    });
+    // 弹层里回车保存，但下拉框和日期别拦（它们自己要用回车）
+    document.getElementById('tdEditMask').addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ e.preventDefault(); hideTdMask('tdEditMask'); return; }
+      if(e.key === 'Enter'){
+        var tag = (e.target.tagName || '').toLowerCase();
+        if(tag === 'select' || tag === 'button') return;
+        e.preventDefault();
+        saveTodoEdit();
+      }
+      e.stopPropagation();
+    });
+
+    // ── 管理弹层 ──
+    document.getElementById('tdManageClose').addEventListener('click', function(){ hideTdMask('tdManageMask'); });
+    document.getElementById('tdManageMask').addEventListener('click', function(e){
+      if(e.target === this) hideTdMask('tdManageMask');
+    });
+    document.getElementById('tdManageTabs').addEventListener('click', function(e){
+      var b = e.target.closest('[data-tab]');
+      if(!b) return;
+      tdManageTab = b.getAttribute('data-tab');
+      syncManageTabs();
+      renderManage();
+    });
+
+    // ── 回收站 / 归档弹层 ──
+    document.getElementById('tdRecClose').addEventListener('click', function(){ hideTdMask('tdRecMask'); });
+    document.getElementById('tdRecMask').addEventListener('click', function(e){
+      if(e.target === this) hideTdMask('tdRecMask');
+    });
+    document.getElementById('tdRecBody').addEventListener('click', function(e){
+      var b = e.target.closest('[data-rec]');
+      if(!b) return;
+      var act = b.getAttribute('data-rec');
+      var id = b.getAttribute('data-id');
+      if(act === 'restore'){ restoreTodo(id); return; }
+      if(act === 'purge'){
+        if(!confirm('彻底删除这条任务？删除后无法恢复。')) return;
+        purgeTodo(id);
+        return;
+      }
+      if(act === 'unarch'){
+        var t = tState.todos.filter(function(x){ return x.id === id; })[0];
+        if(t) archiveTodo(t, false);
+        return;
+      }
+      if(act === 'del'){
+        var t2 = tState.todos.filter(function(x){ return x.id === id; })[0];
+        if(t2) trashTodo(t2);
+      }
     });
 
     // Ctrl+K 在待办页聚焦输入框，跟项目页保持一致的肌肉记忆
